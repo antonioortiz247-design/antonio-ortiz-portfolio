@@ -223,23 +223,30 @@ const roadBoxes = [], walkBoxes = [], medianCurbs = [], medianGrass = [], median
 for (const [x1, z1, x2, z2, w] of STREETS) {
   const len = Math.hypot(x2 - x1, z2 - z1), ry = Math.atan2(x2 - x1, z2 - z1);
   roadBoxes.push({ x: (x1 + x2) / 2, y: -.02, z: (z1 + z2) / 2, sx: w, sy: .08, sz: len + w * .55, ry });
-  if (w >= 5.4) for (const side of [-1, 1]) {
-    const ox = Math.cos(ry) * side * (w / 2 - .3), oz = -Math.sin(ry) * side * (w / 2 - .3);
-    walkBoxes.push({ x: (x1 + x2) / 2 + ox, y: .03, z: (z1 + z2) / 2 + oz, sx: .6, sy: .09, sz: len, ry });
+  if (w >= 5.4 && len > 7) for (const side of [-1, 1]) {
+    // Banqueta sobre la guarnición, fuera del arroyo, recortada antes del crucero
+    const ox = Math.cos(ry) * side * (w / 2 + .34), oz = -Math.sin(ry) * side * (w / 2 + .34);
+    walkBoxes.push({ x: (x1 + x2) / 2 + ox, y: .05, z: (z1 + z2) / 2 + oz, sx: .68, sy: .12, sz: len - 5.5, ry });
   }
-  if (w >= 9) { // camellón central con pasto y guarnición
-    medianCurbs.push({ x: (x1 + x2) / 2, y: .07, z: (z1 + z2) / 2, sx: 2.2, sy: .16, sz: len, ry });
-    medianGrass.push({ x: (x1 + x2) / 2, y: .17, z: (z1 + z2) / 2, sx: 1.8, sy: .14, sz: len, ry });
-    const steps = Math.floor(len / 17);
-    for (let i = 1; i <= steps; i++) {
-      const t = i / (steps + 1);
-      medianTreePos.push([x1 + (x2 - x1) * t, z1 + (z2 - z1) * t]);
+  if (w >= 9 && len > 17) { // camellón como debe ser: guarnición, pasto y nariz en cada extremo
+    const ux = (x2 - x1) / len, uz = (z2 - z1) / len, inset = 5.5;
+    const mx1 = x1 + ux * inset, mz1 = z1 + uz * inset;
+    const mx2 = x2 - ux * inset, mz2 = z2 - uz * inset;
+    medianCurbs.push({ x: (mx1 + mx2) / 2, y: .09, z: (mz1 + mz2) / 2, sx: 2.05, sy: .2, sz: len - inset * 2, ry });
+    medianGrass.push({ x: (mx1 + mx2) / 2, y: .21, z: (mz1 + mz2) / 2, sx: 1.65, sy: .16, sz: len - inset * 2 - .4, ry });
+    for (const [nx, nz] of [[mx1, mz1], [mx2, mz2]])
+      medianCurbs.push({ x: nx, y: .12, z: nz, sx: 2.05, sy: .26, sz: .5, ry, color: 0xe8c85a });
+    const steps = Math.floor((len - inset * 2) / 16);
+    for (let i = 0; i < steps; i++) {
+      const d = inset + 6 + i * 16;
+      if (d > len - inset - 4) break;
+      medianTreePos.push([x1 + ux * d, z1 + uz * d]);
     }
   }
 }
 instancedBoxes(roadBoxes, mats.road, false, "receive");
 instancedBoxes(walkBoxes, mats.walk, false, "receive");
-instancedBoxes(medianCurbs, mats.walk, false, "receive");
+instancedBoxes(medianCurbs, M(0xffffff), false, "receive");
 instancedBoxes(medianGrass, M(0x5d8455), false, "receive");
 
 // Parques reales con su forma
@@ -298,9 +305,9 @@ function addHouse(x, z, hw, hd, h, fx, fz, opts = {}) {
       windows.push({ x: x + fx * (faceDist + .03) + px * lat * faceWidth * .3, y: 3.4,
         z: z + fz * (faceDist + .03) + pz * lat * faceWidth * .3, sx: .7, sy: .7, sz: .07, ry: Math.atan2(fx, fz) });
     // Barda frontal con hueco de cochera
-    if (rand() < .65) for (const lat of [-1, 1])
-      fences.push({ x: x + fx * (faceDist + 1.15) + px * lat * faceWidth * .3, y: .55,
-        z: z + fz * (faceDist + 1.15) + pz * lat * faceWidth * .3,
+    if (opts.fence && rand() < .65) for (const lat of [-1, 1])
+      fences.push({ x: x + fx * (faceDist + .5) + px * lat * faceWidth * .3, y: .55,
+        z: z + fz * (faceDist + .5) + pz * lat * faceWidth * .3,
         sx: faceWidth * .38, sy: 1.1, sz: .14, ry: Math.atan2(fx, fz),
         color: rand() < .5 ? 0xd8cfbc : 0xa9714f });
   }
@@ -347,7 +354,7 @@ for (const seg of STREETS) {
   for (const side of [-1, 1]) {
     for (let dAlong = 3; dAlong < len - 2; dAlong += 6.1) {
       if (rand() < .4) continue;
-      const off = w / 2 + 3.2;
+      const off = w / 2 + 3.75;
       const x = x1 + ux * dAlong + px * side * off + (rand() - .5) * .4;
       const z = z1 + uz * dAlong + pz * side * off + (rand() - .5) * .4;
       if (inPark(x, z)) continue;
@@ -355,7 +362,7 @@ for (const seg of STREETS) {
       if (houseCenters.some(([hx, hz]) => Math.hypot(hx - x, hz - z) < 4.4)) continue;
       if (STREETS.some(o => o !== seg && distToSegment(x, z, o) < o[4] / 2 + 2)) continue;
       houseCenters.push([x, z]);
-      addHouse(x, z, 4.3 + rand() * .8, 5 + rand() * 1.2, 3.6 + rand() * 1.7, -px * side, -pz * side);
+      addHouse(x, z, 4.3 + rand() * .8, 5 + rand() * 1.2, 3.6 + rand() * 1.7, -px * side, -pz * side, { fence: true });
     }
   }
 }
@@ -482,14 +489,14 @@ for (const [x1, z1, x2, z2, w] of STREETS) {
   for (let i = 1; i <= steps; i++) {
     const t = i / (steps + 1), side = i % 2 ? 1 : -1;
     const ry = Math.atan2(x2 - x1, z2 - z1);
-    lampPos.push([x1 + (x2 - x1) * t + Math.cos(ry) * side * (w / 2 + .4),
+    lampPos.push([x1 + (x2 - x1) * t + Math.cos(ry) * side * (w / 2 + .38),
                   z1 + (z2 - z1) * t - Math.sin(ry) * side * (w / 2 + .4)]);
   }
 }
 instancedBoxes(lampPos.map(([x, z]) => ({ x, y: 2.1, z, sx: .09, sy: 4.2, sz: .09 })), mats.dark);
 instancedBoxes(lampPos.map(([x, z]) => ({ x, y: 4.25, z, sx: .7, sy: .1, sz: .24 })), mats.dark);
 
-const treePos = [...medianTreePos];
+const treePos = medianTreePos.filter(([x, z]) => STREETS.every(o => o[4] >= 9 || distToSegment(x, z, o) > o[4] / 2 + 3.5));
 for (let i = 0; i < 700 && treePos.length < 260; i++) {
   const x = BOUNDS.minX + rand() * (BOUNDS.maxX - BOUNDS.minX);
   const z = BOUNDS.minZ + rand() * (BOUNDS.maxZ - BOUNDS.minZ);
@@ -559,12 +566,24 @@ function streetSign(text, x, z, ry) {
   cx.fillStyle = "#f2f7f3"; cx.font = "bold 34px Arial"; cx.textAlign = "center";
   cx.fillText(text, 256, 54);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, .53),
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.7, .45),
     new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
   sign.position.y = 2.85; g.add(sign);
 }
-for (const [name, [x, z, ry]] of Object.entries(STREET_SIGNS))
-  streetSign(name.toUpperCase(), x, z, ry + Math.PI / 2);
+for (const [name, [x, z, ry]] of Object.entries(STREET_SIGNS)) {
+  let best = null;
+  for (const seg of STREETS) {
+    const d = distToSegment(x, z, seg);
+    if (!best || d < best.d) best = { d, seg };
+  }
+  const [x1, z1, x2, z2, w] = best.seg;
+  const len = Math.hypot(x2 - x1, z2 - z1) || 1;
+  const ux = (x2 - x1) / len, uz = (z2 - z1) / len;
+  const t = clamp(((x - x1) * ux + (z - z1) * uz), 3, len - 3);
+  const px = uz, pz = -ux;
+  streetSign(name.toUpperCase(),
+    x1 + ux * t + px * (w / 2 + 1.75), z1 + uz * t + pz * (w / 2 + 1.75), ry + Math.PI / 2);
+}
 
 // Bancas en los parques reales y juegos en el Parque Gladiolas
 {
@@ -603,16 +622,19 @@ const carColors = [0xb8452f, 0x33566e, 0xe8e6da, 0x8a8d90, 0x2f6f6a, 0xe0a83c, 0
   const carBodies = [], carCabins = [], carWheels = [], placed = [];
   for (const seg of STREETS) {
     const [x1, z1, x2, z2, w] = seg;
-    if (w < 5.4) continue;
+    if (w < 5.4 || w >= 9) continue; // en avenidas con camellón no se estaciona sobre el arroyo
     const len = Math.hypot(x2 - x1, z2 - z1), ux = (x2 - x1) / len, uz = (z2 - z1) / len;
     const px = uz, pz = -ux, ry = Math.atan2(ux, uz);
     for (const side of [-1, 1]) {
       for (let d = 7; d < len - 5; d += 12) {
         if (rand() < .58) continue;
-        const off = w / 2 - 1.15;
+        const off = w / 2 - 1.02;
         const x = x1 + ux * d + px * side * off, z = z1 + uz * d + pz * side * off;
         if (inReserved(x, z, 1) || placed.some(([qx, qz]) => Math.hypot(qx - x, qz - z) < 6)) continue;
-        if (STREETS.some(o => o !== seg && distToSegment(x, z, o) < o[4] / 2 + 1.6)) continue;
+        const corners = [[-.9,-2.1],[.9,-2.1],[-.9,2.1],[.9,2.1]]
+          .map(([lx, lz]) => [x + px * lx + ux * lz, z + pz * lx + uz * lz]);
+        if (corners.some(([cx2, cz2]) =>
+          STREETS.some(o => o !== seg && distToSegment(cx2, cz2, o) < o[4] / 2 + .7))) continue;
         placed.push([x, z]);
         const color = carColors[Math.floor(rand() * carColors.length)];
         carBodies.push({ x, y: .52, z, sx: 1.75, sy: .62, sz: 4.1, ry, color });
@@ -759,8 +781,8 @@ const eggAnims = { trompo: null, pinata: null, confetti: null, confettiT: 0 };
   for (const [x1, z1, x2, z2] of strings) {
     for (let i = 0; i <= 14; i++) {
       const t = i / 14;
-      papeles.push({ x: x1 + (x2 - x1) * t, y: 5.1 - Math.sin(t * Math.PI) * .8,
-        z: z1 + (z2 - z1) * t, sx: .62, sy: .8, sz: .03,
+      papeles.push({ x: x1 + (x2 - x1) * t, y: 5.6 - Math.sin(t * Math.PI) * .7,
+        z: z1 + (z2 - z1) * t, sx: .5, sy: .62, sz: .03,
         ry: Math.atan2(x2 - x1, z2 - z1) + Math.PI / 2,
         color: papelColors[i % papelColors.length] });
     }
@@ -1843,7 +1865,7 @@ function loop() {
       if (ped.t > 1) { ped.t = 1; ped.dir = -1; }
       if (ped.t < 0) { ped.t = 0; ped.dir = 1; }
       const ux = (x2 - x1) / len, uz = (z2 - z1) / len;
-      const off = (w / 2 - .8) * ped.side * ped.dir;
+      const off = (w / 2 + .34) * ped.side * ped.dir;
       ped.g.position.set(x1 + (x2 - x1) * ped.t + uz * off,
         Math.abs(Math.sin(t * 7 + ped.phase)) * .05,
         z1 + (z2 - z1) * ped.t - ux * off);
