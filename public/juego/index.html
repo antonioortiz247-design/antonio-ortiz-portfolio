@@ -32,7 +32,7 @@ function cube(parent,x,y,z,w,h,d,material){const o=new THREE.Mesh(boxGeometry(w,
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(190,190),mats.grass);floor.rotation.x=-Math.PI/2;floor.position.y=-.08;scene.add(floor);
 const buildingBoxes=[],windowMatrices=[];const windowDummy=new THREE.Object3D();
 const roadMat=M(0x343a3d),sidewalkMat=M(0xaaa99b),houseRoof=M(0x554e48),houseColors=[0xc5b59e,0xb9c1b9,0xc9c2b3,0xb28f7a,0xd0c4ae,0x9eaaa5],windowMat=mats.glass;
-function road(x,z,w,d){cube(scene,x,-.005,z,w,.08,d,roadMat);if(w>d){cube(scene,x,z+.0,w,.12,.55,sidewalkMat);cube(scene,x,z-d/2+.7,w,.12,.55,sidewalkMat)}else{cube(scene,x+w/2-.7,.0,z,.55,.12,d,sidewalkMat);cube(scene,x-w/2+.7,.0,z,.55,.12,d,sidewalkMat)}}
+function road(x,z,w,d){cube(scene,x,-.005,z,w,.08,d,roadMat);if(w>d){cube(scene,x,.045,z+d/2-.45,w,.09,.55,sidewalkMat);cube(scene,x,.045,z-d/2+.45,w,.09,.55,sidewalkMat)}else{cube(scene,x+w/2-.45,.045,z,.55,.09,d,sidewalkMat);cube(scene,x-w/2+.45,.045,z,.55,.09,d,sidewalkMat)}}
 function house(x,z,w=5.2,d=6.4,h=4.2,color=houseColors[Math.floor(Math.random()*houseColors.length)],kind="home"){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  cube(g,0,h/2,0,w,h,d,M(color));cube(g,0,h+.12,0,w+.2,.24,d+.2,houseRoof);
