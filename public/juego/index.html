@@ -1,118 +1,749 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#11191d"><title>VALLE NORTE — La última llamada</title>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#11191d">
+<title>VALLE NORTE — La última llamada</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101719;color:#f3f0e8;font-family:Inter,system-ui,sans-serif}button{font:inherit;cursor:pointer}#world{position:fixed;inset:0}canvas{display:block}
-#hud{position:fixed;inset:0;pointer-events:none;display:none}.glass{background:#10191ddd;border:1px solid #ffffff22;backdrop-filter:blur(12px);border-radius:12px;box-shadow:0 8px 30px #0004}.top{position:absolute;top:14px;left:14px;padding:12px 15px;min-width:190px}.top b{font-size:12px;letter-spacing:.17em}.top small{display:block;color:#9eb1ad;font-size:10px;margin-top:4px}.stats{position:absolute;right:14px;top:14px;padding:10px 14px;text-align:right}.stats span{display:block;font-size:9px;letter-spacing:.17em;color:#9eb1ad}.stats b{color:#91dfb6;font-size:20px}.objective{position:absolute;top:80px;left:14px;width:min(300px,calc(100vw - 28px));padding:13px 15px;border-left:3px solid #80d8bc}.eyebrow{font-size:9px;color:#80d8bc;letter-spacing:.2em;font-weight:900}.objective h3{margin:6px 0;font-size:14px}.objective p{margin:0;color:#c1ccc7;font-size:11px;line-height:1.45}.bottom{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);padding:10px 15px;font-size:11px;color:#e2e9e4;white-space:nowrap}.map{position:absolute;right:14px;top:80px;width:120px;height:120px;border-radius:12px;background:#172326d9;border:1px solid #ffffff2b}
-#start,#dialog,#journal,#pause{position:fixed;inset:0;display:grid;place-items:center;background:#080f12c9;backdrop-filter:blur(7px);z-index:5}#dialog,#journal,#pause{display:none}.card{width:min(620px,calc(100% - 30px));max-height:88vh;overflow:auto;padding:clamp(22px,4vw,38px);border:1px solid #ffffff25;border-radius:18px;background:linear-gradient(145deg,#1c2a2b,#10191d);box-shadow:0 25px 90px #0009}.eyebrow2{color:#80d8bc;font-size:10px;font-weight:900;letter-spacing:.25em}.card h1{font-size:clamp(36px,7vw,62px);line-height:.94;letter-spacing:-.06em;margin:13px 0}.card h2{font-size:25px;letter-spacing:-.04em;margin:9px 0}.card p{color:#c2cbc6;font-size:14px;line-height:1.65}.muted{color:#93a59f!important;font-size:11px!important}.actions{display:grid;gap:9px;margin-top:20px}.choice{padding:13px 15px;text-align:left;color:#f3f0e8;background:#ffffff0b;border:1px solid #ffffff25;border-radius:10px}.choice:hover{background:#80d8bc1c;border-color:#80d8bc}.primary{width:100%;border:0;border-radius:10px;background:#80d8bc;color:#10201d;padding:14px;font-weight:900;margin-top:14px}.secondary{width:100%;border:1px solid #ffffff2a;background:#ffffff0a;color:white;padding:12px;border-radius:10px;margin-top:8px}
-#mobile{position:fixed;inset:0;display:none;pointer-events:none}#stick{position:absolute;left:18px;bottom:20px;width:120px;height:120px;border-radius:50%;border:1px solid #ffffff44;background:#10191d88;pointer-events:auto;touch-action:none}#nub{position:absolute;left:37px;top:37px;width:44px;height:44px;border-radius:50%;background:#80d8bcaa;border:1px solid #fff9}#mobileButtons{position:absolute;right:16px;bottom:22px;display:flex;flex-direction:column;gap:9px;pointer-events:auto}#mobileButtons button{width:64px;height:54px;border-radius:14px;background:#142326dd;border:1px solid #ffffff55;color:white;font-size:10px;font-weight:900;touch-action:none}#mobileButtons button.main{background:#80d8bc;color:#10201d}
-#menuButtons{position:absolute;right:14px;top:14px;display:flex;gap:7px;pointer-events:auto}#menuButtons button{background:#10191ddd;color:white;border:1px solid #ffffff2b;border-radius:9px;padding:9px 11px;font-size:10px}
-@media(max-width:650px){.top{top:9px;left:9px;padding:9px 11px;min-width:0}.top b{font-size:10px}.stats{top:9px;right:9px;padding:8px 10px}.objective{top:65px;left:9px;width:calc(100vw - 135px);padding:9px 10px}.objective h3{font-size:12px}.objective p{font-size:10px}.map{right:9px;top:65px;width:112px;height:112px}.bottom{bottom:155px;max-width:90vw;white-space:normal;text-align:center}#menuButtons{top:190px;right:9px;flex-direction:column} }
+#hud{position:fixed;inset:0;pointer-events:none;display:none}.glass{background:#10191ddd;border:1px solid #ffffff22;backdrop-filter:blur(12px);border-radius:12px;box-shadow:0 8px 30px #0004}
+.top{position:absolute;top:14px;left:14px;padding:12px 15px;min-width:190px}.top b{font-size:12px;letter-spacing:.17em}.top small{display:block;color:#9eb1ad;font-size:10px;margin-top:4px}
+.stats{position:absolute;right:14px;top:14px;padding:10px 14px;text-align:right}.stats span{display:block;font-size:9px;letter-spacing:.17em;color:#9eb1ad}.stats b{color:#91dfb6;font-size:20px}
+.objective{position:absolute;top:80px;left:14px;width:min(300px,calc(100vw - 28px));padding:13px 15px;border-left:3px solid #80d8bc}.eyebrow{font-size:9px;color:#80d8bc;letter-spacing:.2em;font-weight:900}.objective h3{margin:6px 0;font-size:14px}.objective p{margin:0;color:#c1ccc7;font-size:11px;line-height:1.45}
+.bottom{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);padding:10px 15px;font-size:11px;color:#e2e9e4;white-space:nowrap}
+.map{position:absolute;right:14px;top:128px;width:120px;height:150px;border-radius:12px;background:#172326d9;border:1px solid #ffffff2b}
+#menuButtons{position:absolute;right:14px;top:78px;display:flex;gap:7px;pointer-events:auto}#menuButtons button{background:#10191ddd;color:white;border:1px solid #ffffff2b;border-radius:9px;padding:9px 11px;font-size:10px}
+#start,#dialog,#journal,#pause{position:fixed;inset:0;display:grid;place-items:center;background:#080f12c9;backdrop-filter:blur(7px);z-index:5}#dialog,#journal,#pause{display:none}
+.card{width:min(620px,calc(100% - 30px));max-height:88vh;overflow:auto;padding:clamp(22px,4vw,38px);border:1px solid #ffffff25;border-radius:18px;background:linear-gradient(145deg,#1c2a2b,#10191d);box-shadow:0 25px 90px #0009}
+.eyebrow2{color:#80d8bc;font-size:10px;font-weight:900;letter-spacing:.25em}.card h1{font-size:clamp(36px,7vw,62px);line-height:.94;letter-spacing:-.06em;margin:13px 0}.card h2{font-size:25px;letter-spacing:-.04em;margin:9px 0}.card p{color:#c2cbc6;font-size:14px;line-height:1.65}
+.muted{color:#93a59f!important;font-size:11px!important}.actions{display:grid;gap:9px;margin-top:20px}
+.choice{padding:13px 15px;text-align:left;color:#f3f0e8;background:#ffffff0b;border:1px solid #ffffff25;border-radius:10px}.choice:hover{background:#80d8bc1c;border-color:#80d8bc}
+.primary{width:100%;border:0;border-radius:10px;background:#80d8bc;color:#10201d;padding:14px;font-weight:900;margin-top:14px}
+.secondary{width:100%;border:1px solid #ffffff2a;background:#ffffff0a;color:white;padding:12px;border-radius:10px;margin-top:8px}
+#mobile{position:fixed;inset:0;display:none;pointer-events:none;z-index:4}
+#stick{position:absolute;left:18px;bottom:20px;width:120px;height:120px;border-radius:50%;border:1px solid #ffffff44;background:#10191d88;pointer-events:auto;touch-action:none}
+#nub{position:absolute;left:37px;top:37px;width:44px;height:44px;border-radius:50%;background:#80d8bcaa;border:1px solid #fff9}
+#mobileButtons{position:absolute;right:16px;bottom:22px;display:flex;flex-direction:column;gap:9px;pointer-events:auto}
+#mobileButtons button{width:64px;height:54px;border-radius:14px;background:#142326dd;border:1px solid #ffffff55;color:white;font-size:10px;font-weight:900;touch-action:none}
+#mobileButtons button.main{background:#80d8bc;color:#10201d}
+@media(max-width:650px){.top{top:9px;left:9px;padding:9px 11px;min-width:0}.top b{font-size:10px}.stats{top:9px;right:9px;padding:8px 10px}.objective{top:65px;left:9px;width:calc(100vw - 150px);padding:9px 10px}.objective h3{font-size:12px}.objective p{font-size:10px}.map{right:9px;top:150px;width:96px;height:120px}.bottom{bottom:155px;max-width:90vw;white-space:normal;text-align:center}#menuButtons{top:78px;right:9px;flex-direction:column}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script></head>
-<body><div id="world"></div>
-<div id="start"><div class="card"><div class="eyebrow2">VALLE NORTE PRESENTA</div><h1>LA ÚLTIMA<br>LLAMADA</h1><p>Tu hermana Mara desapareció hace tres días. La policía dice que se fue por voluntad propia. Anoche recibiste un mensaje desde su teléfono: <i>«No confíes en quien te ayude».</i></p><p class="muted">Una aventura narrativa de mundo abierto. Explora, habla con la gente, reúne pruebas y decide en quién confiar. Tus decisiones cambian la historia.</p><button class="primary" id="begin">COMENZAR HISTORIA</button><button class="secondary" id="continue" style="display:none">CONTINUAR PARTIDA</button><p class="muted">WASD / flechas: moverte · MOUSE: mover cámara (mantén clic y arrastra) · SHIFT: correr · E: interactuar · J: diario · ESC: pausa</p></div></div>
-<div id="hud"><div class="top glass"><b>VALLE NORTE</b><small id="clock">DÍA 1 · 18:42</small></div><div class="stats glass"><span>EFECTIVO</span><b id="money">$180</b></div><div class="objective glass"><div class="eyebrow">OBJETIVO ACTUAL</div><h3 id="goal">Encuentra a alguien que conozca a Mara</h3><p id="goalText">Ve al taller de Lalo, al otro lado de la avenida.</p></div><canvas class="map" id="map" width="180" height="180"></canvas><div class="bottom glass" id="hint">Acércate a una persona u objeto y pulsa E para interactuar.</div><div id="menuButtons"><button id="journalBtn">DIARIO [J]</button><button id="pauseBtn">PAUSA [ESC]</button></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="world"></div>
+<div id="start"><div class="card">
+<div class="eyebrow2">VALLE NORTE PRESENTA</div>
+<h1>LA ÚLTIMA<br>LLAMADA</h1>
+<p>Tu hermana Mara desapareció hace tres días. La policía dice que se fue por voluntad propia. Anoche recibiste un mensaje desde su teléfono: <i>«No confíes en quien te ayude».</i></p>
+<p class="muted">Una aventura narrativa de mundo abierto en Hacienda Real de Tultepec. Explora el fraccionamiento, habla con la gente, reúne pruebas y decide en quién confiar. Tus decisiones cambian la historia.</p>
+<button class="primary" id="begin">COMENZAR HISTORIA</button>
+<button class="secondary" id="continue" style="display:none">CONTINUAR PARTIDA</button>
+<p class="muted">WASD / flechas: moverte · MOUSE: mover cámara (mantén clic y arrastra) · SHIFT: correr · E: interactuar · J: diario · ESC: pausa</p>
+</div></div>
+<div id="hud">
+<div class="top glass"><b>VALLE NORTE</b><small id="clock">DÍA 1 · 18:42</small></div>
+<div class="stats glass"><span>EFECTIVO</span><b id="money">$180</b></div>
+<div class="objective glass"><div class="eyebrow">OBJETIVO ACTUAL</div><h3 id="goal">Encuentra a alguien que conozca a Mara</h3><p id="goalText">Ve al taller de Lalo, sobre la Av. Hacienda Las Rosas.</p></div>
+<canvas class="map" id="map" width="180" height="225"></canvas>
+<div class="bottom glass" id="hint">Acércate a una persona u objeto y pulsa E para interactuar.</div>
+<div id="menuButtons"><button id="journalBtn">DIARIO [J]</button><button id="pauseBtn">PAUSA [ESC]</button></div>
+</div>
 <div id="dialog"><div class="card"><div class="eyebrow2" id="speaker">PERSONAJE</div><h2 id="dialogTitle">Conversación</h2><p id="dialogText"></p><div class="actions" id="choices"></div></div></div>
 <div id="journal"><div class="card"><div class="eyebrow2">ARCHIVO PERSONAL</div><h2>Lo que sabes</h2><div id="journalContent"></div><button class="primary" id="closeJournal">VOLVER AL JUEGO</button></div></div>
 <div id="pause"><div class="card"><div class="eyebrow2">VALLE NORTE</div><h2>La ciudad no se mueve sin ti.</h2><p>El progreso de la historia y tus decisiones se guardan en este dispositivo.</p><button class="primary" id="resume">CONTINUAR</button><button class="secondary" id="newGame">REINICIAR HISTORIA</button></div></div>
 <div id="mobile"><div id="stick"><div id="nub"></div></div><div id="mobileButtons"><button id="runBtn">CORRER</button><button id="useBtn" class="main">USAR / HABLAR</button></div></div>
 <script type="module">
 import * as THREE from "three";
-const $=id=>document.getElementById(id);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x778e91);scene.fog=new THREE.Fog(0x778e91,62,145);
-const camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,155);
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;$("world").appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xd9e7e2,0x38413d,2));const sun=new THREE.DirectionalLight(0xffd7ad,2.2);sun.position.set(-20,40,15);scene.add(sun);
-const M=(c)=>new THREE.MeshLambertMaterial({color:c});
-const geometryCache=new Map();function boxGeometry(w,h,d){const key=w+"|"+h+"|"+d;let g=geometryCache.get(key);if(!g){g=new THREE.BoxGeometry(w,h,d);geometryCache.set(key,g)}return g}
-const mats={grass:M(0x536b51),road:M(0x30383b),walk:M(0x98978a),wall:M(0xb9a98f),brick:M(0x9b806c),glass:M(0x527b80,.35),dark:M(0x20282a),shirt:M(0x397c75),pants:M(0x283746),skin:M(0xb98569),marker:M(0x77dfb6)};
-function cube(parent,x,y,z,w,h,d,material){const o=new THREE.Mesh(boxGeometry(w,h,d),material);o.position.set(x,y,z);parent.add(o);return o}
-// Hacienda Real de Tultepec: reconstrucción aproximada basada en las referencias aportadas.
-// Eje principal norte-sur: Av. Hacienda de las Rosas. Calles y manzanas residenciales alrededor.
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(190,190),mats.grass);floor.rotation.x=-Math.PI/2;floor.position.y=-.08;scene.add(floor);
-const buildingBoxes=[],windowMatrices=[];const windowDummy=new THREE.Object3D();
-const roadMat=M(0x343a3d),sidewalkMat=M(0xaaa99b),houseRoof=M(0x554e48),houseColors=[0xc5b59e,0xb9c1b9,0xc9c2b3,0xb28f7a,0xd0c4ae,0x9eaaa5],windowMat=mats.glass;
-function road(x,z,w,d){cube(scene,x,-.005,z,w,.08,d,roadMat);if(w>d){cube(scene,x,.045,z+d/2-.45,w,.09,.55,sidewalkMat);cube(scene,x,.045,z-d/2+.45,w,.09,.55,sidewalkMat)}else{cube(scene,x+w/2-.45,.045,z,.55,.09,d,sidewalkMat);cube(scene,x-w/2+.45,.045,z,.55,.09,d,sidewalkMat)}}
-function house(x,z,w=5.2,d=6.4,h=4.2,color=houseColors[Math.floor(Math.random()*houseColors.length)],kind="home"){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- cube(g,0,h/2,0,w,h,d,M(color));cube(g,0,h+.12,0,w+.2,.24,d+.2,houseRoof);
- // puerta frontal y ventanas sencillas; se agrupan después en un solo InstancedMesh
- cube(g,0,.95,d/2+.035,.85,1.9,.08,M(0x665348));
- for(const side of [-1,1])for(const y of [1.5,2.8]){windowDummy.position.set(x+side*w*.27,y,z+d/2+.055);windowDummy.scale.set(.78,.78,.07);windowDummy.rotation.set(0,0,0);windowDummy.updateMatrix();windowMatrices.push(windowDummy.matrix.clone())}
- buildingBoxes.push({minX:x-w/2-.28,maxX:x+w/2+.28,minZ:z-d/2-.28,maxZ:z+d/2+.28});
- return g;
+const $ = id => document.getElementById(id);
+const clamp = THREE.MathUtils.clamp;
+
+// ---------- Renderer / escena ----------
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8fa5a3);
+scene.fog = new THREE.Fog(0x8fa5a3, 70, 165);
+const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, .1, 190);
+const renderer = new THREE.WebGLRenderer({ antialias: !matchMedia("(pointer:coarse)").matches, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 800 ? 1.3 : 1.6));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+$("world").appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdfe9e2, 0x3a443e, 2.1));
+const sun = new THREE.DirectionalLight(0xffd9ae, 2.1);
+sun.position.set(-30, 45, -20);
+scene.add(sun);
+
+const M = c => new THREE.MeshLambertMaterial({ color: c });
+const mats = {
+  grass: M(0x5d7355), field: M(0x4e7a4c), track: M(0x9a6a52),
+  road: M(0x333a3d), walk: M(0xa9a894), roof: M(0x554e48),
+  glass: M(0x4f767c), dark: M(0x20282a), door: M(0x665348),
+  shirt: M(0x397c75), pants: M(0x283746), skin: M(0xb98569),
+  marker: M(0x77dfb6), trunk: M(0x70513b), crown: M(0x416348)
+};
+const unitBox = new THREE.BoxGeometry(1, 1, 1);
+const dummy = new THREE.Object3D();
+
+// Instancia una lista de cajas {x,y,z,sx,sy,sz,ry,color} en un solo draw call.
+function instancedBoxes(list, material, useColor = false) {
+  if (!list.length) return null;
+  const mesh = new THREE.InstancedMesh(unitBox, material, list.length);
+  list.forEach((b, i) => {
+    dummy.position.set(b.x, b.y, b.z);
+    dummy.rotation.set(0, b.ry || 0, 0);
+    dummy.scale.set(b.sx, b.sy, b.sz);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+    if (useColor) mesh.setColorAt(i, new THREE.Color(b.color));
+  });
+  dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  scene.add(mesh);
+  return mesh;
 }
-function landmark(name,x,z,w,d,h,color){const g=house(x,z,w,d,h,color,"landmark");const cv=document.createElement("canvas");cv.width=512;cv.height=96;const cx=cv.getContext("2d");cx.fillStyle="#18302ddd";cx.fillRect(0,0,512,96);cx.fillStyle="#f0f5ee";cx.font="bold 34px Arial";cx.textAlign="center";cx.fillText(name,256,62);const tex=new THREE.CanvasTexture(cv);const sign=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w,12),1.6),new THREE.MeshBasicMaterial({map:tex,transparent:true}));sign.position.set(x,h+1,z+d/2+.18);scene.add(sign);return g}
- // Avenidas perimetrales y calles transversales del fraccionamiento
-road(0,0,9,184);                         // Av. Hacienda de las Rosas
-road(-57,0,7,184);road(57,0,7,184);       // conectores laterales
-for(const z of [-82,-60,-39,-17,5,27,49,72])road(0,z,132,7);
-for(const x of [-43,-28,-14,14,29,44])road(x,0,7,168);
-// Retícula más cerrada al poniente: Petunias, Amapolas y Dalias
-for(const x of [-52,-39,-26,-13])for(const z of [-69,-55,-42,-29,-7,8,23,39,55,68]){if(Math.abs(x)<10)continue;house(x,z,5.2,6.2,3.8+Math.random()*1.1)}
-// Manzanas del oriente: San Pablo CTM y calles secundarias
-for(const x of [13,27,41,53])for(const z of [-68,-53,-38,-23,-8,8,24,40,56,69]){if(x===13&&Math.abs(z)<10)continue;house(x,z,5.4,6.6,3.8+Math.random()*1.4)}
-// Viviendas adicionales en los bordes para dar continuidad urbana
-for(const x of [-70,-62,62,70])for(const z of [-65,-48,-31,-14,5,24,43,62])house(x,z,5,7,4);
-landmark("DEPORTIVO CENTENARIO",-27,-51,13,12,5,0x91a18c);
-landmark("CECYTEM",-51,-71,12,9,5,0xc2b99e);
-landmark("PARQUE CLUB",-48,-22,14,13,2,0x9aaf87);
-landmark("SORiana",-44,68,13,9,5,0xb8b8a9);
-landmark("COPPEL HACIENDA",-56,43,10,8,4,0x9c8b79);
-landmark("TIENDAS Y COMERCIOS",24,62,12,8,4,0xbda98e);
- // Plazoletas y áreas verdes que aparecen en las referencias
-const green=M(0x6f9668);for(const [x,z,w,d] of [[-28,-55,10,10],[-28,-7,11,10],[-27,31,10,9],[42,-45,12,9]]){cube(scene,x,.015,z,w,.08,d,green)}
-// Luminarias instanciadas
-const postGeo=new THREE.BoxGeometry(.12,4.2,.12),lampGeo=new THREE.BoxGeometry(1.1,.12,.12),lampCount=42;
-const postBatch=new THREE.InstancedMesh(postGeo,mats.dark,lampCount),lampBatch=new THREE.InstancedMesh(lampGeo,mats.dark,lampCount),dummy=new THREE.Object3D();let lampIndex=0;
-for(const x of [-52,-28,-14,14,29,52])for(const z of [-70,-42,-14,14,42,70]){if(lampIndex>=lampCount)break;dummy.position.set(x+2,2.1,z+3);dummy.updateMatrix();postBatch.setMatrixAt(lampIndex,dummy.matrix);dummy.position.set(x+2.55,4,z+3);dummy.updateMatrix();lampBatch.setMatrixAt(lampIndex,dummy.matrix);lampIndex++}
-postBatch.count=lampIndex;lampBatch.count=lampIndex;postBatch.instanceMatrix.needsUpdate=true;lampBatch.instanceMatrix.needsUpdate=true;scene.add(postBatch,lampBatch);
-const windowBatch=new THREE.InstancedMesh(new THREE.BoxGeometry(.78,.78,.07),windowMat,Math.max(1,windowMatrices.length));for(let i=0;i<windowMatrices.length;i++)windowBatch.setMatrixAt(i,windowMatrices[i]);windowBatch.instanceMatrix.needsUpdate=true;scene.add(windowBatch);
-// Árboles agrupados por instancias; se dejan fuera de las calzadas.
-const trunkBatch=new THREE.InstancedMesh(new THREE.BoxGeometry(.25,1.7,.25),M(0x70513b),36),crownBatch=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.25,0),M(0x416348),36);let treeIndex=0;
-for(const [x,z] of [[-62,-78],[-48,-18],[-34,-57],[-22,-55],[-8,-34],[10,-49],[42,-49],[61,-62],[65,-5],[-62,22],[-48,65],[-25,30],[43,34],[60,70],[-66,70],[5,72],[34,-75],[50,5]]){dummy.position.set(x,.85,z);dummy.updateMatrix();trunkBatch.setMatrixAt(treeIndex,dummy.matrix);dummy.position.set(x,2,z);dummy.updateMatrix();crownBatch.setMatrixAt(treeIndex,dummy.matrix);treeIndex++}
-trunkBatch.count=treeIndex;crownBatch.count=treeIndex;trunkBatch.instanceMatrix.needsUpdate=true;crownBatch.instanceMatrix.needsUpdate=true;scene.add(trunkBatch,crownBatch);
-// player
-const player=new THREE.Group();scene.add(player);player.position.set(0,0,5);cube(player,0,1.15,0,.65,.85,.38,mats.shirt);const head=new THREE.Mesh(new THREE.SphereGeometry(.26,10,8),mats.skin);head.position.y=1.78;player.add(head);const legs=[cube(player,-.18,.4,0,.2,.75,.24,mats.pants),cube(player,.18,.4,0,.2,.75,.24,mats.pants)];const arms=[cube(player,-.43,1.15,0,.18,.65,.18,mats.skin),cube(player,.43,1.15,0,.18,.65,.18,mats.skin)];
-// interactable NPCs with simple colored silhouettes
-function npc(id,name,x,z,color,kind){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cube(g,0,1.1,0,.62,.9,.38,M(color));const h=new THREE.Mesh(new THREE.SphereGeometry(.25,10,8),mats.skin);h.position.y=1.78;g.add(h);const ring=new THREE.Mesh(new THREE.TorusGeometry(.62,.07,6,16),mats.marker);ring.rotation.x=Math.PI/2;ring.position.y=.08;g.add(ring);return{id,name,group:g,kind,ring}}
-const npcs=[npc("lalo","Lalo, mecánico",-5.5,5,0x9b684c,"lalo"),npc("lupita","Lupita, tendera",12,-18,0x9b5f78,"lupita"),npc("rios","Oficial Ríos",-18,48,0x435d79,"rios"),npc("ines","Inés, periodista",18,51,0x776b9d,"ines"),npc("chico","Un chico de la terminal",30,60,0x718a65,"chico")];
-const props=[{id:"phone",name:"Teléfono público",pos:new THREE.Vector3(-4,0,-5),done:false},{id:"note",name:"Papel bajo la banca",pos:new THREE.Vector3(-3,0,9),done:false},{id:"car",name:"Camioneta abandonada",pos:new THREE.Vector3(-17,0,16),done:false},{id:"locker",name:"Casillero 17",pos:new THREE.Vector3(30,0,64),done:false}];
-for(const p of props){const o=cube(scene,p.pos.x,.8,p.pos.z,.7,1.6,.5,M(p.id==="phone"?0x35484a:p.id==="car"?0x59696a:0x9b8a69));p.mesh=o;const r=new THREE.Mesh(new THREE.TorusGeometry(.55,.07,6,16),mats.marker);r.rotation.x=Math.PI/2;r.position.set(p.pos.x,.08,p.pos.z);scene.add(r);p.ring=r}
-let state={started:false,chapter:0,cash:180,trust:0,suspicion:0,clues:[],flags:{},ending:"",goal:"Encuentra a alguien que conozca a Mara",goalText:"Ve al taller de Lalo, al otro lado de la avenida."};
-function save(){localStorage.setItem("valleNorteStory",JSON.stringify(state))}
-function load(){try{const s=JSON.parse(localStorage.getItem("valleNorteStory"));if(s&&s.started)state=s}catch{}}
-function setGoal(a,b){state.goal=a;state.goalText=b;$("goal").textContent=a;$("goalText").textContent=b;save()}
-function clue(c){if(!state.clues.includes(c)){state.clues.push(c);state.cash+=20;$("money").textContent="$"+state.cash;$("hint").textContent="Prueba encontrada: "+c+" · +$20";save()}}
-function openDialog(who,title,body,options){$("speaker").textContent=who;$("dialogTitle").textContent=title;$("dialogText").textContent=body;const box=$("choices");box.innerHTML="";for(const op of options){const b=document.createElement("button");b.className="choice";b.textContent=op.label;b.onclick=()=>{ $("dialog").style.display="none";op.run()};box.appendChild(b)}$("dialog").style.display="grid"}
-function talk(kind){
- if(kind==="lalo"){if(!state.flags.lalo){openDialog("LALO · TALLER","El último viaje","Lalo limpia una pieza de motor cuando mencionas a Mara. «La vi esa noche. No iba sola. Se subió a una camioneta de la comandancia».",[{label:"¿Quién conducía?",run:()=>{state.flags.lalo=true;state.trust++;clue("Ticket de reparación");setGoal("Busca a Lupita","Lalo dice que Mara dejó algo en la tienda de la esquina.");openDialog("LALO","Una placa incompleta","«Solo alcancé a ver las letras VN-… Pregúntale a Lupita. Ella guarda las cosas que la gente olvida».",[{label:"Salir",run:()=>{}}])}},{label:"Pagarle por más información ($40)",run:()=>{if(state.cash>=40){state.cash-=40;state.suspicion--;state.flags.lalo=true;clue("Fotografía de la camioneta");setGoal("Busca a Lupita","Lalo te dio una foto. Pregunta por el paquete que Mara dejó.");}else openDialog("LALO","No alcanza","No tienes suficiente efectivo.",[{label:"Volver",run:()=>talk("lalo")}])}}])}else openDialog("LALO","No hay más que contar","«Si la camioneta era oficial, esto va más arriba de lo que crees». ",[{label:"Preguntar por el taller",run:()=>{state.cash+=10;$("money").textContent="$"+state.cash;}}]);}
- if(kind==="lupita"){if(!state.flags.lupita){openDialog("LUPITA · ABARROTES","El paquete","«Mara me pidió guardar un sobre. Un hombre vino por él ayer. Dijo que era su hermano».",[{label:"Yo soy su hermano. ¿Qué había dentro?",run:()=>{state.flags.lupita=true;state.suspicion++;clue("Sobre con coordenadas");setGoal("Revisa el teléfono público","El sobre tiene una hora y una ubicación: el teléfono de la plaza.");openDialog("LUPITA","No eras tú","«Por eso no se lo di. El hombre tenía tu misma cicatriz… pero era diestro. Tú escribes con la izquierda, ¿no?».",[{label:"Eso no tiene sentido",run:()=>{} }])}},{label:"¿Por qué no avisaste a la policía?",run:()=>{state.trust++;state.flags.lupita=true;clue("Sobre sellado");setGoal("Revisa el teléfono público","Lupita te confió el sobre. Busca el teléfono de la plaza.");}}])}else openDialog("LUPITA","La cámara","«El hombre que vino por el sobre llevaba uniforme, pero sus botas estaban llenas de lodo rojo. Solo hay una zona con ese barro: la vieja terminal».",[{label:"Ir a la terminal",run:()=>setGoal("Ve a la terminal norte","Busca el casillero 17 y descubre quién dejó el mensaje.")}]);}
- if(kind==="rios"){if(!state.flags.rios){openDialog("OFICIAL RÍOS · COMANDANCIA","Caso cerrado","«Mara es mayor de edad. No hay delito. Deja de buscar problemas». Su tono es demasiado ensayado.",[{label:"Mostrar el ticket de reparación",run:()=>{state.flags.rios=true;state.suspicion++;clue("Registro de patrulla alterado");setGoal("Habla con Inés","Ríos se puso nervioso. Busca a la periodista frente a la terminal.");}},{label:"Ofrecer $60 para consultar el registro",run:()=>{if(state.cash>=60){state.cash-=60;state.flags.rios=true;state.trust--;clue("Ruta de patrulla");setGoal("Habla con Inés","La patrulla pasó por la terminal. Inés puede verificarlo.");}else openDialog("RÍOS","No es suficiente","No tienes $60.",[{label:"Volver",run:()=>talk("rios")}])}},{label:"Irte sin decir nada",run:()=>{state.suspicion--;setGoal("Busca a Inés","No conseguirás nada aquí. Habla con la periodista.")}}])}else openDialog("RÍOS","Última advertencia","«Te estás acercando a algo que no entiendes. Todavía puedes irte».",[{label:"No voy a parar",run:()=>{state.suspicion++;}}]);}
- if(kind==="ines"){if(!state.flags.ines){openDialog("INÉS · PERIODISTA","La otra versión","«La patrulla que buscas no estaba asignada a Ríos. Alguien usó su clave. Tengo una grabación, pero necesito saber si confías en mí».",[{label:"Confiar y compartir tus pruebas",run:()=>{state.flags.ines=true;state.trust+=2;clue("Audio de radio policial");setGoal("Abre el casillero 17","La grabación menciona un casillero en la terminal. Ve allí.");}},{label:"Exigir ver la grabación primero",run:()=>{state.flags.ines=true;state.trust--;clue("Audio incompleto");setGoal("Abre el casillero 17","Conseguiste una parte del audio. Busca el casillero 17.");}},{label:"Acusarla de estar involucrada",run:()=>{state.flags.ines=true;state.suspicion++;clue("Credencial de prensa falsificada");setGoal("Abre el casillero 17","Inés huyó. Su credencial tiene una dirección de la terminal.");}}])}else openDialog("INÉS","La voz","«Escucha el audio otra vez: quien dio la orden sabía dónde estabas antes de que llegaras».",[{label:"Seguir a la terminal",run:()=>setGoal("Abre el casillero 17","La respuesta está en la terminal norte.")}]);}
- if(kind==="chico"){if(!state.flags.chico){openDialog("CHICO · TERMINAL","El casillero","«El 17 no se abre con llave. Necesita una fecha. La chica que lo rentó dijo que era el día que todo empezó».",[{label:"Probar la fecha de desaparición",run:()=>{state.flags.chico=true;clue("Código 0312");setGoal("Abre el casillero 17","Ya tienes el código. Interactúa con el casillero.");}},{label:"Pagar $30 por la pista",run:()=>{if(state.cash>=30){state.cash-=30;state.flags.chico=true;clue("Código 0312");setGoal("Abre el casillero 17","El chico te dio el código 0312.");}else openDialog("CHICO","No alcanza","Te faltan monedas.",[{label:"Volver",run:()=>talk("chico")}])}}])}else openDialog("CHICO","Una cosa más","«El casillero lo rentó alguien con tu nombre. No sé cómo, pero la firma es idéntica».",[{label:"Abrirlo",run:()=>interactProp("locker")}]);}
+function cube(parent, x, y, z, w, h, d, material) {
+  const o = new THREE.Mesh(unitBox, material);
+  o.position.set(x, y, z); o.scale.set(w, h, d);
+  parent.add(o); return o;
 }
-function interactProp(id){const p=props.find(x=>x.id===id);if(!p)return;if(id==="phone"){if(!state.flags.phone){state.flags.phone=true;clue("Registro de llamada entrante");openDialog("TELÉFONO PÚBLICO","La llamada","El teléfono suena. Al contestar, escuchas tu propia voz: «Si llegaste hasta aquí, ya encontraste la primera mentira. No busques a Mara. Búscame a mí».",[{label:"Escuchar el mensaje completo",run:()=>{state.suspicion+=2;setGoal("Habla con Ríos","El mensaje fue rastreado a la comandancia. Ríos tiene que explicarlo.");}},{label:"Colgar y guardar el registro",run:()=>{state.trust++;setGoal("Busca a Lupita","Necesitas contrastar el mensaje con lo que sabe la tendera.");}}])}else openDialog("TELÉFONO","Sin tono","La línea está muerta. El mensaje quedó guardado en tu diario.",[{label:"Salir",run:()=>{}}])}
-if(id==="note"){if(!p.done){p.done=true;clue("Nota: 03:12 / Casillero 17");setGoal("Ve a la terminal norte","La nota apunta al casillero 17. Habla con el chico de la terminal.");openDialog("OBJETO","Una nota doblada","«03:12. Casillero 17. Si alguien pregunta por mí, dile que nunca existí». La letra es de Mara.",[{label:"Guardar la nota",run:()=>{}}])}}
-if(id==="car"){if(!p.done){p.done=true;clue("Insignia arrancada");state.cash+=35;$("money").textContent="$"+state.cash;openDialog("CAMIONETA","El vehículo","La camioneta tiene una insignia de la policía arrancada. En el asiento hay una fotografía vieja: tú y Mara frente a esta misma terminal… hace veinte años.",[{label:"Guardar la fotografía",run:()=>{setGoal("Habla con Inés","La foto prueba que la historia de Mara empieza mucho antes de su desaparición.");}}])}}
-if(id==="locker"){if(!state.flags.chico){openDialog("CASILLERO 17","Bloqueado","Necesitas el código que conoce el chico de la terminal.",[{label:"Volver",run:()=>{}}]);return}if(!state.flags.locker){state.flags.locker=true;clue("Grabadora de Mara");openDialog("CASILLERO 17","La verdad parcial","Dentro hay una grabadora y una foto reciente. Mara aparece detrás de ti, observándote mientras duermes. La grabación dice: «Él no sabe que ya volvió a hacerlo».",[{label:"Escuchar la grabación",run:()=>finalChoice() }])}else finalChoice()}
+// Aleatorio determinista: el fraccionamiento se ve igual en cada partida.
+let seed = 20261217;
+function rand() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+
+// ---------- Mapa: Hacienda Real de Tultepec ----------
+// Norte = -z, este = +x. Zona delimitada en las referencias:
+// Av. San Pablito (norte), Cto. San Pablo (este), Av. Hacienda Las Rosas
+// (sur), salida a Coacalco (suroeste) y Parque Club Canino (poniente).
+// La Av. Hacienda de las Rosas baja de norte a sur al oriente del
+// Deportivo Centenario y gira al poniente en el sur del fraccionamiento.
+const BOUNDS = { minX: -54, maxX: 56, minZ: -86, maxZ: 78 };
+// [x1, z1, x2, z2, ancho]
+const STREETS = [
+  [-50,-82, 55,-82, 8],   // Av. San Pablito
+  [52,-82, 52,72, 7],     // Cto. San Pablo
+  [-38,72, 52,72, 8],     // Av. Hacienda Las Rosas (tramo sur)
+  [-38,72, -56,90, 7],    // salida Coacalco–Tultepec
+  [-48,-70, -48,28, 6],   // poniente, junto a Parque Club
+  [-48,28, -38,72, 6],    // diagonal suroeste
+  [18,-82, 18,72, 8],     // Av. Hacienda de las Rosas (tramo norte-sur)
+  [-18,-82, -18,58, 6],   // calle al poniente del Deportivo
+  [-18,58, -30,72, 6],
+  [36,-82, 36,72, 6],     // calle oriente, hacia San Pablo CTM
+  [-34,-70, -34,44, 5.5], // calle poniente interior
+  [-34,-58, 44,-58, 6],   // Hda. de Nardos
+  [-18,-28, 36,-28, 6],   // sur del Deportivo
+  [-48,0, 52,0, 7],       // Hda. de Las Dalias / Asturias
+  [-34,24, 44,24, 6],
+  [-18,52, 44,52, 6],     // Arcos de Tultepec
+  [-48,-70, -18,-70, 6],  // Campos San Pablito
+  [18,-70, 52,-70, 6],    // frente al CECYTEM
+  [36,-44, 52,-44, 5.5], [36,12, 52,12, 5.5],
+  [36,38, 52,38, 5.5], [36,62, 52,62, 5.5], // conectores a San Pablo CTM
+  [-48,-44, -34,-44, 5.5], [-48,12, -18,12, 5.5], [-34,38, -18,38, 5.5],
+  [-8,-70, -8,-60, 4.5], [8,-70, 8,-60, 4.5],   // cerradas norte
+  [-26,-16, -26,-6, 4.5], [27,-16, 27,-6, 4.5], // cerradas centro
+  [-26,34, -26,44, 4.5], [27,34, 27,44, 4.5]
+];
+// Áreas sin casas: [minX, minZ, maxX, maxZ]
+const RESERVED = [
+  [-15,-56, 15,-28],   // Deportivo Centenario
+  [-47,-63, -36,-33],  // Parque Club Canino
+  [-47,-81, -21,-71],  // Campos San Pablito
+  [35,-81, 51,-70],    // CECYTEM Plantel Tultepec
+  [-13,-81, 13,-70],   // terminal norte (ficción del capítulo)
+  [-31,39, -17,50],    // Elektra
+  [-47,54, -33,67],    // Coppel Hacienda
+  [-46,-11, -35,0],    // Ni Diablo Ni Santo Restaurante
+  [0,58, 12,69],       // taller de Lalo
+  [21,2, 33,12],       // abarrotes de Lupita
+  [37,-24, 49,-12]     // comandancia
+];
+const buildingBoxes = []; // {minX,maxX,minZ,maxZ,h}
+function distToSegment(px, pz, s) {
+  const [x1, z1, x2, z2] = s, dx = x2 - x1, dz = z2 - z1;
+  const t = clamp(((px - x1) * dx + (pz - z1) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+  return Math.hypot(px - (x1 + dx * t), pz - (z1 + dz * t));
 }
-function finalChoice(){const text="La grabadora reproduce una voz que reconoces: es la tuya. «Mara, si estás oyendo esto, significa que otra vez olvidé lo que hice». En el reverso de la foto hay una dirección: tu propia casa.";openDialog("GIRO DE TUERCA","La persona que buscas",""+text,[{label:"Ir a casa y enfrentar la verdad",run:()=>ending("truth")},{label:"Entregar todas las pruebas a Inés",run:()=>ending("press")},{label:"Destruir la grabadora y proteger a Mara",run:()=>ending("protect")}])}
-function ending(type){state.ending=type;let title,body;if(type==="truth"){title="El recuerdo";body="En casa encuentras una habitación que no recordabas. Mara está viva. No desapareció: se escondió de ti. La grabación era tuya, hecha después de un accidente que borraste de tu memoria. La historia termina con una pregunta: ¿qué hiciste aquella noche?";}else if(type==="press"){title="La verdad pública";body="Inés publica las pruebas. La ciudad descubre que alguien falsificó los registros, pero el audio revela que tu propia voz estuvo detrás de la operación. Mara te llama una última vez: «Ahora todos saben. También saben lo que hiciste»."; }else{title="Un secreto compartido";body="Destruyes la grabadora y sigues las pistas hasta encontrar a Mara. Ella acepta marcharse contigo, pero te pide una sola cosa: que nunca vuelvas a preguntarle qué pasó aquella noche. La ciudad conserva el secreto."; }openDialog("FINAL DEL CAPÍTULO 1",title,body,[{label:"Volver a explorar Valle Norte",run:()=>{$("goal").textContent="Capítulo 1 completado";$("goalText").textContent="Puedes seguir explorando. Tus decisiones quedaron registradas.";state.goal="Capítulo 1 completado";state.goalText="Explora libremente.";save();}}]);}
-function nearest(){let best=null,distSq=5.5*5.5;for(const n of npcs){const d=player.position.distanceToSquared(n.group.position);if(d<distSq){best={type:"npc",item:n};distSq=d}}for(const p of props){const d=player.position.distanceToSquared(p.pos);if(d<distSq){best={type:"prop",item:p};distSq=d}}return best}
-function interact(){if(!$("dialog").style.display||$("dialog").style.display==="none"){const n=nearest();if(!n){$("hint").textContent="No hay nada cerca. Explora el barrio y busca los marcadores.";return}if(n.type==="npc")talk(n.item.kind);else interactProp(n.item.id)}}
-const keys={};addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();if(e.key.toLowerCase()==="e")interact();if(e.key.toLowerCase()==="j")journal();if(e.key==="Escape")pauseGame()});addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
-function journal(){if(!$("hud").style.display||$("hud").style.display==="none")return;const content=$("journalContent");content.innerHTML="<p><b>Objetivo:</b> "+state.goal+"</p><p>"+state.goalText+"</p><p><b>Pruebas reunidas:</b></p>"+(state.clues.length?state.clues.map(c=>"<p>• "+c+"</p>").join(""):"<p class='muted'>Todavía no tienes pruebas.</p>")+"<p><b>Confianza:</b> "+state.trust+" · <b>Sospecha:</b> "+state.suspicion+"</p>";$("journal").style.display="grid"}function pauseGame(){if($("dialog").style.display==="grid"||$("journal").style.display==="grid")return;$("pause").style.display="grid"}$("journalBtn").onclick=journal;$("closeJournal").onclick=()=>$("journal").style.display="none";$("pauseBtn").onclick=pauseGame;$("resume").onclick=()=>$("pause").style.display="none";$("newGame").onclick=()=>{localStorage.removeItem("valleNorteStory");location.reload()};
-let joy={x:0,y:0},running=false;const stick=$("stick"),nub=$("nub");let pointer=null;function setJoy(e){const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,len=Math.hypot(dx,dy),k=Math.min(1,45/(len||1));joy.x=dx/45*k;joy.y=dy/45*k;nub.style.transform="translate("+joy.x*45+"px,"+joy.y*45+"px)"}stick.addEventListener("pointerdown",e=>{e.preventDefault();pointer=e.pointerId;stick.setPointerCapture(pointer);setJoy(e)});stick.addEventListener("pointermove",e=>{if(e.pointerId===pointer){e.preventDefault();setJoy(e)}});function stopJoy(){pointer=null;joy={x:0,y:0};nub.style.transform="translate(0,0)"}stick.addEventListener("pointerup",stopJoy);stick.addEventListener("pointercancel",stopJoy);$("useBtn").onclick=interact;$("runBtn").addEventListener("pointerdown",()=>running=true);["pointerup","pointercancel","pointerleave"].forEach(ev=>$("runBtn").addEventListener(ev,()=>running=false));
-function begin(){state.started=true;save();$("start").style.display="none";$("hud").style.display="block";$("mobile").style.display=innerWidth<800?"block":"none";$("money").textContent="$"+state.cash;$("goal").textContent=state.goal;$("goalText").textContent=state.goalText;player.position.set(0,0,5);yaw=0;camYaw=0;cameraReady=false;camera.position.set(0,7.2,-5);camera.lookAt(0,1.15,6)}
-load();if(state.started){$("continue").style.display="block";$("continue").onclick=begin} $("begin").onclick=()=>{localStorage.removeItem("valleNorteStory");state={started:true,chapter:0,cash:180,trust:0,suspicion:0,clues:[],flags:{},ending:"",goal:"Encuentra a alguien que conozca a Mara",goalText:"Ve al taller de Lalo, al otro lado de la avenida."};begin()};
-const map=$("map").getContext("2d");function drawMap(){map.fillStyle="#172326";map.fillRect(0,0,180,180);map.strokeStyle="#65716c";map.lineWidth=5;for(let i=-2;i<=2;i++){let p=90+i*25*.85;map.beginPath();map.moveTo(p,0);map.lineTo(p,180);map.stroke();map.beginPath();map.moveTo(0,p);map.lineTo(180,p);map.stroke()}map.fillStyle="#80d8bc";for(const n of npcs){map.beginPath();map.arc(90+(n.group.position.x-player.position.x)*.85,90+(n.group.position.z-player.position.z)*.85,3,0,7);map.fill()}map.fillStyle="#fff";map.beginPath();map.arc(90,90,4,0,7);map.fill()}
-const clock=new THREE.Clock(),target=new THREE.Vector3(),cam=new THREE.Vector3(),cameraRay=new THREE.Vector3();let yaw=0,camYaw=0,camPitch=.62,walkTime=0,cameraReady=false;\n// Cámara orbital: arrastrar con clic izquierdo para mirar alrededor del personaje.\nlet cameraDragging=false,lastMouseX=0,lastMouseY=0;renderer.domElement.style.cursor="grab";renderer.domElement.addEventListener("contextmenu",e=>e.preventDefault());renderer.domElement.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button===0&&$("hud").style.display==="block"&&$("dialog").style.display!=="grid"&&$("journal").style.display!=="grid"&&$("pause").style.display!=="grid"){cameraDragging=true;lastMouseX=e.clientX;lastMouseY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);renderer.domElement.style.cursor="grabbing";e.preventDefault()}});renderer.domElement.addEventListener("pointermove",e=>{if(!cameraDragging)return;const dx=e.clientX-lastMouseX,dy=e.clientY-lastMouseY;lastMouseX=e.clientX;lastMouseY=e.clientY;camYaw-=dx*.006;camPitch=THREE.MathUtils.clamp(camPitch+dy*.004,.18,1.12)});function stopCameraDrag(){cameraDragging=false;renderer.domElement.style.cursor="grab"}renderer.domElement.addEventListener("pointerup",stopCameraDrag);renderer.domElement.addEventListener("pointercancel",stopCameraDrag);
-// Three.js r180 no incluye MathUtils.dampAngle; interpolación angular propia y sin saltos en ±PI.
-function dampAngle(current,target,lambda,dt){const delta=Math.atan2(Math.sin(target-current),Math.cos(target-current));return current+delta*(1-Math.exp(-lambda*dt));}const PLAYER_RADIUS=.48;function blockedAt(x,z){for(const b of buildingBoxes){if(x>b.minX-PLAYER_RADIUS&&x<b.maxX+PLAYER_RADIUS&&z>b.minZ-PLAYER_RADIUS&&z<b.maxZ+PLAYER_RADIUS)return true}return false}function moveWithSlide(dx,dz){const nx=player.position.x+dx,nz=player.position.z+dz;const canX=!blockedAt(nx,player.position.z),canZ=!blockedAt(player.position.x,nz);if(canX)player.position.x=nx;if(canZ)player.position.z=nz;player.position.x=THREE.MathUtils.clamp(player.position.x,-86,86);player.position.z=THREE.MathUtils.clamp(player.position.z,-86,86)}function cameraClearance(origin,desired){cameraRay.subVectors(desired,origin);const length=cameraRay.length();cameraRay.normalize();let allowed=length;for(let d=.5;d<length;d+=.5){const x=origin.x+cameraRay.x*d,z=origin.z+cameraRay.z*d;if(blockedAt(x,z)){allowed=Math.max(5.5,d-.6);break}}return origin.clone().addScaledVector(cameraRay,allowed)}
-function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;if($("hud").style.display==="block"&&$("dialog").style.display!=="grid"&&$("journal").style.display!=="grid"&&$("pause").style.display!=="grid"){
-const forwardInput=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joy.y;const strafeInput=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;const inputLen=Math.hypot(forwardInput,strafeInput);if(inputLen>.08){const forward=forwardInput/inputLen,strafe=strafeInput/inputLen;const dx=Math.cos(camYaw)*strafe+Math.sin(camYaw)*forward;const dz=-Math.sin(camYaw)*strafe+Math.cos(camYaw)*forward;const pace=(keys.shift||running?8.2:5.2);moveWithSlide(dx*pace*dt,dz*pace*dt);yaw=dampAngle(yaw,Math.atan2(dx,dz),12,dt);walkTime+=dt*11;legs[0].rotation.x=Math.sin(walkTime)*.65;legs[1].rotation.x=-Math.sin(walkTime)*.65;arms[0].rotation.x=-legs[0].rotation.x*.55;arms[1].rotation.x=-legs[1].rotation.x*.55}else{legs[0].rotation.x=THREE.MathUtils.damp(legs[0].rotation.x,0,10,dt);legs[1].rotation.x=THREE.MathUtils.damp(legs[1].rotation.x,0,10,dt);arms[0].rotation.x=THREE.MathUtils.damp(arms[0].rotation.x,0,10,dt);arms[1].rotation.x=THREE.MathUtils.damp(arms[1].rotation.x,0,10,dt)}player.rotation.y=yaw;
-const n=nearest();if(n){$("hint").textContent="E · "+(n.type==="npc"?"Hablar con "+n.item.name:"Examinar "+n.item.name)}else $("hint").textContent="Sigue la avenida y busca el marcador de Lalo. Acércate y pulsa E.";for(const x of npcs)x.ring.rotation.z=t*.7;for(const p of props)p.ring.rotation.z=t*.7;
-target.set(player.position.x,1.15,player.position.z+1.0);const orbitDistance=10,flatDistance=Math.cos(camPitch)*orbitDistance;cam.set(player.position.x+Math.sin(camYaw+Math.PI)*flatDistance,Math.sin(camPitch)*orbitDistance,player.position.z+Math.cos(camYaw+Math.PI)*flatDistance);const safeCam=cameraClearance(target,cam);if(!cameraReady){camera.position.copy(safeCam);cameraReady=true}else camera.position.lerp(safeCam,1-Math.exp(-8*dt));camera.lookAt(target);drawMap()}renderer.render(scene,camera)}
-loop();addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35))});
-</script></body></html>
+function nearStreet(x, z, margin) {
+  return STREETS.some(s => distToSegment(x, z, s) < s[4] / 2 + margin);
+}
+function inReserved(x, z, margin = 0) {
+  return RESERVED.some(r => x > r[0] - margin && x < r[2] + margin && z > r[1] - margin && z < r[3] + margin);
+}
+
+// Suelo base
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(240, 260), mats.grass);
+floor.rotation.x = -Math.PI / 2; floor.position.y = -.1;
+scene.add(floor);
+
+// Calles y banquetas instanciadas (2 draw calls para toda la red vial)
+const roadBoxes = [], walkBoxes = [];
+for (const [x1, z1, x2, z2, w] of STREETS) {
+  const len = Math.hypot(x2 - x1, z2 - z1), ry = Math.atan2(x2 - x1, z2 - z1);
+  roadBoxes.push({ x: (x1 + x2) / 2, y: -.02, z: (z1 + z2) / 2, sx: w, sy: .08, sz: len + w * .6, ry });
+  if (w >= 6) for (const side of [-1, 1]) {
+    const ox = Math.cos(ry) * side * (w / 2 - .35), oz = -Math.sin(ry) * side * (w / 2 - .35);
+    walkBoxes.push({ x: (x1 + x2) / 2 + ox, y: .03, z: (z1 + z2) / 2 + oz, sx: .7, sy: .09, sz: len, ry });
+  }
+}
+instancedBoxes(roadBoxes, mats.road);
+instancedBoxes(walkBoxes, mats.walk);
+
+// Áreas verdes y cancha del Deportivo
+function greenArea(x, z, w, d, material = mats.field, y = .01) {
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material);
+  o.rotation.x = -Math.PI / 2; o.position.set(x, y, z);
+  scene.add(o); return o;
+}
+greenArea(0, -42, 29, 27, mats.track, .008);     // pista
+greenArea(0, -42, 24, 21, mats.field, .025);     // cancha
+greenArea(-41.5, -48, 11, 30);                   // Parque Club Canino
+greenArea(-34, -76, 26, 10);                     // Campos San Pablito
+greenArea(27, -42, 12, 10); greenArea(-26, 17, 12, 9);
+greenArea(27, 45, 12, 9); greenArea(-26, -21, 12, 9);
+
+// Casas del fraccionamiento: se siembran en las manzanas entre calles,
+// nunca sobre la vialidad. Cuerpos, techos, puertas y ventanas van
+// instanciados: ~250 casas en 4 draw calls.
+const houseColors = [0xc5b59e, 0xb9c1b9, 0xc9c2b3, 0xb28f7a, 0xd0c4ae, 0x9eaaa5, 0xcbb59a, 0xa8b5a4];
+const bodies = [], roofs = [], doors = [], windows = [];
+const houseCenters = [];
+for (const seg of STREETS) {
+  const [x1, z1, x2, z2, w] = seg;
+  const len = Math.hypot(x2 - x1, z2 - z1);
+  const ux = (x2 - x1) / len, uz = (z2 - z1) / len;   // dirección de la calle
+  const px = uz, pz = -ux;                            // perpendicular
+  for (const side of [-1, 1]) {
+    for (let dAlong = 4; dAlong < len - 2; dAlong += 4.9) {
+     for (const off of [w / 2 + 3.1, w / 2 + 9.4]) {
+      const x = x1 + ux * dAlong + px * side * off + (rand() - .5) * .5;
+      const z = z1 + uz * dAlong + pz * side * off + (rand() - .5) * .5;
+      if (x < BOUNDS.minX + 3 || x > BOUNDS.maxX - 3 || z < BOUNDS.minZ + 3 || z > BOUNDS.maxZ - 3) continue;
+      if (z > 28 && x < -47 + (z - 28) * .23) continue;      // polígono suroeste
+      if (inReserved(x, z, 1.2)) continue;
+      // No invadir otra calle (cruceros) ni encimarse con otra casa
+      if (STREETS.some(o => o !== seg && distToSegment(x, z, o) < o[4] / 2 + 2.2)) continue;
+      if (houseCenters.some(([hx, hz]) => Math.hypot(hx - x, hz - z) < 4.3)) continue;
+      houseCenters.push([x, z]);
+      const hw = 4.5 + rand() * .7, hd = 5 + rand() * 1.1, h = 3.6 + rand() * 1.7;
+      const fx = -px * side, fz = -pz * side;                // frente hacia la calle
+      const ry = Math.atan2(fx, fz);
+      bodies.push({ x, y: h / 2, z, sx: hw, sy: h, sz: hd, ry, color: houseColors[Math.floor(rand() * houseColors.length)] });
+      roofs.push({ x, y: h + .12, z, sx: hw + .25, sy: .24, sz: hd + .25, ry });
+      doors.push({ x: x + fx * (hd / 2 + .04), y: .95, z: z + fz * (hd / 2 + .04), sx: .85, sy: 1.9, sz: .08, ry });
+      for (const lat of [-1, 1]) for (const y of [1.5, 2.8])
+        windows.push({ x: x + fx * (hd / 2 + .04) + px * lat * hw * .27, y,
+                       z: z + fz * (hd / 2 + .04) + pz * lat * hw * .27, sx: .78, sy: .78, sz: .07, ry });
+      const swap = Math.abs(fx) > Math.abs(fz);
+      const bw = (swap ? hd : hw) / 2 + .25, bd = (swap ? hw : hd) / 2 + .25;
+      buildingBoxes.push({ minX: x - bw, maxX: x + bw, minZ: z - bd, maxZ: z + bd, h });
+     }
+    }
+  }
+}
+instancedBoxes(bodies, M(0xffffff), true);
+instancedBoxes(roofs, mats.roof);
+instancedBoxes(doors, mats.door);
+instancedBoxes(windows, mats.glass);
+
+// Edificios con letrero (referencias reales + lugares de la historia)
+const landmarkBodies = [], landmarkRoofs = [];
+function landmark(name, x, z, w, d, h, color, signRy = 0) {
+  landmarkBodies.push({ x, y: h / 2, z, sx: w, sy: h, sz: d, color });
+  landmarkRoofs.push({ x, y: h + .14, z, sx: w + .3, sy: .28, sz: d + .3 });
+  buildingBoxes.push({ minX: x - w / 2 - .25, maxX: x + w / 2 + .25, minZ: z - d / 2 - .25, maxZ: z + d / 2 + .25, h });
+  const cv = document.createElement("canvas"); cv.width = 640; cv.height = 96;
+  const cx = cv.getContext("2d");
+  cx.fillStyle = "#18302ddd"; cx.fillRect(0, 0, 640, 96);
+  cx.fillStyle = "#f0f5ee"; cx.font = "bold 36px Arial"; cx.textAlign = "center";
+  cx.fillText(name, 320, 62);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(Math.min(Math.max(w, d), 13), 1.7),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true })
+  );
+  const off = (signRy === 0 ? d : w) / 2 + .2;
+  sign.position.set(x + Math.sin(signRy) * off, h + 1.1, z + Math.cos(signRy) * off);
+  sign.rotation.y = signRy;
+  scene.add(sign);
+}
+landmark("DEPORTIVO CENTENARIO", 0, -57.5, 16, 3, 4.5, 0x91a18c);
+landmark("CECYTEM PLANTEL TULTEPEC", 43, -75.5, 15, 10, 6, 0xc2b99e);
+landmark("TERMINAL NORTE", 0, -75.5, 17, 10, 5, 0x8b9a94);
+landmark("PARQUE CLUB CANINO", -41.5, -63.5, 11, 3, 3.5, 0x9aaf87);
+landmark("NI DIABLO NI SANTO", -40.5, -5.5, 10, 8, 4.5, 0xb08a6a);
+landmark("ELEKTRA", -24, 44.5, 13, 10, 5.5, 0xa85f4d);
+landmark("COPPEL HACIENDA", -40, 60.5, 13, 12, 5.5, 0x9c8b79);
+landmark("TALLER DE LALO", 6, 63.5, 11, 10, 4.5, 0x9b684c, Math.PI / 2);
+landmark("ABARROTES LUPITA", 27, 7, 11, 9, 4.5, 0x9b5f78, Math.PI);
+landmark("COMANDANCIA", 43, -18, 11, 11, 5.5, 0x5d7186, -Math.PI / 2);
+instancedBoxes(landmarkBodies, M(0xffffff), true);
+instancedBoxes(landmarkRoofs, mats.roof);
+
+// Luminarias y árboles instanciados, fuera de la calzada
+const lampPos = [];
+for (const [x1, z1, x2, z2, w] of STREETS) {
+  if (w < 6) continue;
+  const len = Math.hypot(x2 - x1, z2 - z1), steps = Math.floor(len / 22);
+  for (let i = 1; i <= steps; i++) {
+    const t = i / (steps + 1), side = i % 2 ? 1 : -1;
+    const ry = Math.atan2(x2 - x1, z2 - z1);
+    lampPos.push([x1 + (x2 - x1) * t + Math.cos(ry) * side * (w / 2 + .4),
+                  z1 + (z2 - z1) * t - Math.sin(ry) * side * (w / 2 + .4)]);
+  }
+}
+instancedBoxes(lampPos.map(([x, z]) => ({ x, y: 2.1, z, sx: .12, sy: 4.2, sz: .12 })), mats.dark);
+instancedBoxes(lampPos.map(([x, z]) => ({ x, y: 4.25, z, sx: .9, sy: .12, sz: .3 })), mats.dark);
+
+const treePos = [];
+for (let i = 0; i < 90; i++) {
+  const x = -50 + rand() * 104, z = -84 + rand() * 158;
+  const inPark = (x > -47 && x < -36 && z > -63 && z < -33) || (x > -47 && x < -21 && z > -81 && z < -71);
+  if (!inPark && (nearStreet(x, z, 1.2) || inReserved(x, z))) continue;
+  if (x > -16 && x < 16 && z > -57 && z < -27) continue; // cancha
+  treePos.push([x, z]);
+}
+instancedBoxes(treePos.map(([x, z]) => ({ x, y: .85, z, sx: .25, sy: 1.7, sz: .25 })), mats.trunk);
+{
+  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.25, 0), mats.crown, Math.max(1, treePos.length));
+  treePos.forEach(([x, z], i) => {
+    dummy.position.set(x, 2.1, z); dummy.rotation.set(0, rand() * 3, 0);
+    const s = .85 + rand() * .5; dummy.scale.set(s, s, s);
+    dummy.updateMatrix(); crowns.setMatrixAt(i, dummy.matrix);
+  });
+  dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
+  crowns.count = treePos.length;
+  crowns.instanceMatrix.needsUpdate = true;
+  scene.add(crowns);
+}
+
+// ---------- Jugador, NPC y objetos ----------
+const player = new THREE.Group(); scene.add(player);
+cube(player, 0, 1.15, 0, .65, .85, .38, mats.shirt);
+const head = new THREE.Mesh(new THREE.SphereGeometry(.26, 10, 8), mats.skin);
+head.position.y = 1.78; player.add(head);
+const legs = [cube(player, -.18, .4, 0, .2, .75, .24, mats.pants), cube(player, .18, .4, 0, .2, .75, .24, mats.pants)];
+const arms = [cube(player, -.43, 1.15, 0, .18, .65, .18, mats.skin), cube(player, .43, 1.15, 0, .18, .65, .18, mats.skin)];
+legs.concat(arms).forEach(o => { o.geometry = unitBox; });
+
+function npc(id, name, x, z, color, kind) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+  cube(g, 0, 1.1, 0, .62, .9, .38, M(color));
+  const h = new THREE.Mesh(new THREE.SphereGeometry(.25, 10, 8), mats.skin);
+  h.position.y = 1.78; g.add(h);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.62, .07, 6, 16), mats.marker);
+  ring.rotation.x = Math.PI / 2; ring.position.y = .08; g.add(ring);
+  return { id, name, group: g, kind, ring };
+}
+const npcs = [
+  npc("lalo", "Lalo, mecánico", 6, 57, 0x9b684c, "lalo"),
+  npc("lupita", "Lupita, tendera", 27, 1.8, 0x9b5f78, "lupita"),
+  npc("rios", "Oficial Ríos", 34.5, -18, 0x435d79, "rios"),
+  npc("ines", "Inés, periodista", -9, -68, 0x776b9d, "ines"),
+  npc("chico", "Un chico de la terminal", 5, -68.5, 0x718a65, "chico")
+];
+const props = [
+  { id: "phone", name: "Teléfono público", pos: new THREE.Vector3(21.5, 0, -25), done: false },
+  { id: "note", name: "Papel bajo la banca", pos: new THREE.Vector3(-41, 0, -44), done: false },
+  { id: "car", name: "Camioneta abandonada", pos: new THREE.Vector3(-34, 0, 18), done: false },
+  { id: "locker", name: "Casillero 17", pos: new THREE.Vector3(10, 0, -69), done: false }
+];
+for (const p of props) {
+  const g = new THREE.Group(); g.position.copy(p.pos); scene.add(g);
+  if (p.id === "car") {
+    cube(g, 0, .55, 0, 1.8, .7, 4.2, M(0x59696a));
+    cube(g, 0, 1.15, -.3, 1.6, .6, 2, mats.glass);
+  } else if (p.id === "note") {
+    cube(g, 0, .45, 0, 1.6, .12, .5, mats.door);       // banca
+    cube(g, 0, .55, 0, .45, .05, .6, M(0xe8e2d2));    // papel
+  } else {
+    cube(g, 0, .85, 0, .8, 1.7, .55, M(p.id === "phone" ? 0x35484a : 0x7d7466));
+  }
+  const r = new THREE.Mesh(new THREE.TorusGeometry(.7, .07, 6, 16), mats.marker);
+  r.rotation.x = Math.PI / 2; r.position.y = .08; g.add(r);
+  p.ring = r;
+}
+
+// ---------- Estado e historia ----------
+const SPAWN = { x: 18, z: 57, yaw: 0, camYaw: 0 }; // Av. de las Rosas, mirando al sur hacia el taller
+function freshState() {
+  return { started: false, chapter: 0, cash: 180, trust: 0, suspicion: 0, clues: [], flags: {},
+    ending: "", minutes: 18 * 60 + 42, pos: { ...SPAWN },
+    goal: "Encuentra a alguien que conozca a Mara",
+    goalText: "Ve al taller de Lalo, sobre la Av. Hacienda Las Rosas." };
+}
+let state = freshState();
+function save() {
+  state.pos = { x: player.position.x, z: player.position.z, yaw, camYaw };
+  try { localStorage.setItem("valleNorteStory", JSON.stringify(state)); } catch {}
+}
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem("valleNorteStory"));
+    if (s && s.started) state = { ...freshState(), ...s, flags: s.flags || {}, clues: s.clues || [] };
+  } catch {}
+}
+function setGoal(a, b) { state.goal = a; state.goalText = b; $("goal").textContent = a; $("goalText").textContent = b; save(); }
+function clue(c) {
+  if (!state.clues.includes(c)) {
+    state.clues.push(c); state.cash += 20;
+    $("money").textContent = "$" + state.cash;
+    $("hint").textContent = "Prueba encontrada: " + c + " · +$20";
+    save();
+  }
+}
+function openDialog(who, title, body, options) {
+  $("speaker").textContent = who; $("dialogTitle").textContent = title; $("dialogText").textContent = body;
+  const box = $("choices"); box.innerHTML = "";
+  for (const op of options) {
+    const b = document.createElement("button");
+    b.className = "choice"; b.textContent = op.label;
+    b.onclick = () => { $("dialog").style.display = "none"; op.run(); save(); };
+    box.appendChild(b);
+  }
+  $("dialog").style.display = "grid";
+}
+function talk(kind) {
+  if (kind === "lalo") {
+    if (!state.flags.lalo) openDialog("LALO · TALLER", "El último viaje",
+      "Lalo limpia una pieza de motor cuando mencionas a Mara. «La vi esa noche. No iba sola. Se subió a una camioneta de la comandancia».",
+      [{ label: "¿Quién conducía?", run: () => { state.flags.lalo = true; state.trust++; clue("Ticket de reparación"); setGoal("Busca a Lupita", "Lalo dice que Mara dejó algo en los abarrotes de Asturias."); openDialog("LALO", "Una placa incompleta", "«Solo alcancé a ver las letras VN-… Pregúntale a Lupita. Ella guarda las cosas que la gente olvida».", [{ label: "Salir", run: () => {} }]); } },
+       { label: "Pagarle por más información ($40)", run: () => { if (state.cash >= 40) { state.cash -= 40; state.suspicion--; state.flags.lalo = true; clue("Fotografía de la camioneta"); setGoal("Busca a Lupita", "Lalo te dio una foto. Pregunta por el paquete que Mara dejó en Asturias."); } else openDialog("LALO", "No alcanza", "No tienes suficiente efectivo.", [{ label: "Volver", run: () => talk("lalo") }]); } }]);
+    else openDialog("LALO", "No hay más que contar", "«Si la camioneta era oficial, esto va más arriba de lo que crees».",
+      [{ label: "Preguntar por el taller", run: () => { if (!state.flags.laloTip) { state.flags.laloTip = true; state.cash += 10; $("money").textContent = "$" + state.cash; $("hint").textContent = "Lalo te pagó $10 por ayudarle con una llanta."; } } }]);
+  }
+  if (kind === "lupita") {
+    if (!state.flags.lupita) openDialog("LUPITA · ABARROTES", "El paquete",
+      "«Mara me pidió guardar un sobre. Un hombre vino por él ayer. Dijo que era su hermano».",
+      [{ label: "Yo soy su hermano. ¿Qué había dentro?", run: () => { state.flags.lupita = true; state.suspicion++; clue("Sobre con coordenadas"); setGoal("Revisa el teléfono público", "El sobre tiene una hora y un lugar: el teléfono junto al Deportivo Centenario."); openDialog("LUPITA", "No eras tú", "«Por eso no se lo di. El hombre tenía tu misma cicatriz… pero era diestro. Tú escribes con la izquierda, ¿no?».", [{ label: "Eso no tiene sentido", run: () => {} }]); } },
+       { label: "¿Por qué no avisaste a la policía?", run: () => { state.trust++; state.flags.lupita = true; clue("Sobre sellado"); setGoal("Revisa el teléfono público", "Lupita te confió el sobre. Busca el teléfono junto al Deportivo Centenario."); } }]);
+    else openDialog("LUPITA", "La cámara", "«El hombre que vino por el sobre llevaba uniforme, pero sus botas estaban llenas de lodo rojo. Solo hay una zona con ese barro: la vieja terminal».",
+      [{ label: "Ir a la terminal", run: () => setGoal("Ve a la terminal norte", "Busca el casillero 17 y descubre quién dejó el mensaje. Antes, contrasta lo que sabes con Ríos e Inés.") }]);
+  }
+  if (kind === "rios") {
+    if (!state.flags.rios) openDialog("OFICIAL RÍOS · COMANDANCIA", "Caso cerrado",
+      "«Mara es mayor de edad. No hay delito. Deja de buscar problemas». Su tono es demasiado ensayado.",
+      [{ label: "Mostrar el ticket de reparación", run: () => { state.flags.rios = true; state.suspicion++; clue("Registro de patrulla alterado"); setGoal("Habla con Inés", "Ríos se puso nervioso. Busca a la periodista en la terminal norte."); } },
+       { label: "Ofrecer $60 para consultar el registro", run: () => { if (state.cash >= 60) { state.cash -= 60; state.flags.rios = true; state.trust--; clue("Ruta de patrulla"); setGoal("Habla con Inés", "La patrulla pasó por la terminal. Inés puede verificarlo."); } else openDialog("RÍOS", "No es suficiente", "No tienes $60.", [{ label: "Volver", run: () => talk("rios") }]); } },
+       { label: "Irte sin decir nada", run: () => { state.suspicion--; setGoal("Busca a Inés", "No conseguirás nada aquí. Habla con la periodista en la terminal norte."); } }]);
+    else openDialog("RÍOS", "Última advertencia", "«Te estás acercando a algo que no entiendes. Todavía puedes irte».",
+      [{ label: "No voy a parar", run: () => { state.suspicion++; } }]);
+  }
+  if (kind === "ines") {
+    if (!state.flags.ines) openDialog("INÉS · PERIODISTA", "La otra versión",
+      "«La patrulla que buscas no estaba asignada a Ríos. Alguien usó su clave. Tengo una grabación, pero necesito saber si confías en mí».",
+      [{ label: "Confiar y compartir tus pruebas", run: () => { state.flags.ines = true; state.trust += 2; clue("Audio de radio policial"); setGoal("Abre el casillero 17", "La grabación menciona un casillero en la terminal. El chico de la terminal conoce el código."); } },
+       { label: "Exigir ver la grabación primero", run: () => { state.flags.ines = true; state.trust--; clue("Audio incompleto"); setGoal("Abre el casillero 17", "Conseguiste una parte del audio. El chico de la terminal conoce el código."); } },
+       { label: "Acusarla de estar involucrada", run: () => { state.flags.ines = true; state.suspicion++; clue("Credencial de prensa falsificada"); setGoal("Abre el casillero 17", "Inés huyó. Su credencial tiene una dirección de la terminal."); } }]);
+    else openDialog("INÉS", "La voz", "«Escucha el audio otra vez: quien dio la orden sabía dónde estabas antes de que llegaras».",
+      [{ label: "Seguir a la terminal", run: () => setGoal("Abre el casillero 17", "La respuesta está en la terminal norte.") }]);
+  }
+  if (kind === "chico") {
+    if (!state.flags.ines && !state.flags.chico) {
+      openDialog("CHICO · TERMINAL", "Todavía no",
+        "«¿El casillero 17? Todos preguntan por ese. Pero la chica me dijo que solo hablara con quien ya supiera lo de la grabación. Habla primero con la periodista, anda por aquí».",
+        [{ label: "Buscar a Inés", run: () => setGoal("Habla con Inés", "La periodista está en la terminal norte. Sin su grabación, el chico no soltará el código.") }]);
+    } else if (!state.flags.chico) openDialog("CHICO · TERMINAL", "El casillero",
+      "«El 17 no se abre con llave. Necesita una fecha. La chica que lo rentó dijo que era el día que todo empezó».",
+      [{ label: "Probar la fecha de desaparición", run: () => { state.flags.chico = true; clue("Código 0312"); setGoal("Abre el casillero 17", "Ya tienes el código. Interactúa con el casillero."); } },
+       { label: "Pagar $30 por la pista", run: () => { if (state.cash >= 30) { state.cash -= 30; state.flags.chico = true; clue("Código 0312"); setGoal("Abre el casillero 17", "El chico te dio el código 0312."); } else openDialog("CHICO", "No alcanza", "Te faltan monedas.", [{ label: "Volver", run: () => talk("chico") }]); } }]);
+    else openDialog("CHICO", "Una cosa más", "«El casillero lo rentó alguien con tu nombre. No sé cómo, pero la firma es idéntica».",
+      [{ label: "Abrirlo", run: () => interactProp("locker") }]);
+  }
+}
+function interactProp(id) {
+  const p = props.find(x => x.id === id); if (!p) return;
+  if (id === "phone") {
+    if (!state.flags.phone) { state.flags.phone = true; clue("Registro de llamada entrante");
+      openDialog("TELÉFONO PÚBLICO", "La llamada", "El teléfono suena. Al contestar, escuchas tu propia voz: «Si llegaste hasta aquí, ya encontraste la primera mentira. No busques a Mara. Búscame a mí».",
+        [{ label: "Escuchar el mensaje completo", run: () => { state.suspicion += 2; setGoal("Habla con Ríos", "El mensaje fue rastreado a la comandancia, sobre Cto. San Pablo. Ríos tiene que explicarlo."); } },
+         { label: "Colgar y guardar el registro", run: () => { state.trust++; setGoal("Busca a Lupita", "Necesitas contrastar el mensaje con lo que sabe la tendera de Asturias."); } }]);
+    } else openDialog("TELÉFONO", "Sin tono", "La línea está muerta. El mensaje quedó guardado en tu diario.", [{ label: "Salir", run: () => {} }]);
+  }
+  if (id === "note" && !p.done) { p.done = true; clue("Nota: 03:12 / Casillero 17");
+    setGoal("Ve a la terminal norte", "La nota apunta al casillero 17. Habla con Inés y con el chico de la terminal.");
+    openDialog("OBJETO", "Una nota doblada", "«03:12. Casillero 17. Si alguien pregunta por mí, dile que nunca existí». La letra es de Mara.", [{ label: "Guardar la nota", run: () => {} }]);
+  }
+  if (id === "car" && !p.done) { p.done = true; clue("Insignia arrancada"); state.cash += 35; $("money").textContent = "$" + state.cash;
+    openDialog("CAMIONETA", "El vehículo", "La camioneta tiene una insignia de la policía arrancada. En el asiento hay una fotografía vieja: tú y Mara frente a esta misma terminal… hace veinte años.",
+      [{ label: "Guardar la fotografía", run: () => setGoal("Habla con Inés", "La foto prueba que la historia de Mara empieza mucho antes de su desaparición. Busca a la periodista en la terminal norte.") }]);
+  }
+  if (id === "locker") {
+    if (!state.flags.chico) { openDialog("CASILLERO 17", "Bloqueado", "Necesitas el código que conoce el chico de la terminal.", [{ label: "Volver", run: () => {} }]); return; }
+    if (!state.flags.locker) { state.flags.locker = true; clue("Grabadora de Mara");
+      openDialog("CASILLERO 17", "La verdad parcial", "Dentro hay una grabadora y una foto reciente. Mara aparece detrás de ti, observándote mientras duermes. La grabación dice: «Él no sabe que ya volvió a hacerlo».",
+        [{ label: "Escuchar la grabación", run: () => finalChoice() }]);
+    } else finalChoice();
+  }
+}
+function finalChoice() {
+  const text = "La grabadora reproduce una voz que reconoces: es la tuya. «Mara, si estás oyendo esto, significa que otra vez olvidé lo que hice». En el reverso de la foto hay una dirección: tu propia casa.";
+  openDialog("GIRO DE TUERCA", "La persona que buscas", text, [
+    { label: "Ir a casa y enfrentar la verdad", run: () => ending("truth") },
+    { label: "Entregar todas las pruebas a Inés", run: () => ending("press") },
+    { label: "Destruir la grabadora y proteger a Mara", run: () => ending("protect") }
+  ]);
+}
+function ending(type) {
+  state.ending = type;
+  let title, body;
+  if (type === "truth") { title = "El recuerdo"; body = "En casa encuentras una habitación que no recordabas. Mara está viva. No desapareció: se escondió de ti. La grabación era tuya, hecha después de un accidente que borraste de tu memoria. La historia termina con una pregunta: ¿qué hiciste aquella noche?"; }
+  else if (type === "press") { title = "La verdad pública"; body = "Inés publica las pruebas. La ciudad descubre que alguien falsificó los registros, pero el audio revela que tu propia voz estuvo detrás de la operación. Mara te llama una última vez: «Ahora todos saben. También saben lo que hiciste»."; }
+  else { title = "Un secreto compartido"; body = "Destruyes la grabadora y sigues las pistas hasta encontrar a Mara. Ella acepta marcharse contigo, pero te pide una sola cosa: que nunca vuelvas a preguntarle qué pasó aquella noche. La ciudad conserva el secreto."; }
+  if (state.trust >= 3) body += " La gente del fraccionamiento que confió en ti deja una luz encendida en su ventana: todavía creen que puedes arreglarlo.";
+  if (state.suspicion >= 4) body += " Al fondo, una patrulla sin placas pasa despacio frente a tu casa. Alguien más sigue mirando.";
+  openDialog("FINAL DEL CAPÍTULO 1", title, body,
+    [{ label: "Volver a explorar Valle Norte", run: () => setGoal("Capítulo 1 completado", "Puedes seguir explorando Hacienda Real de Tultepec. Tus decisiones quedaron registradas.") }]);
+}
+
+// ---------- Interacción y controles ----------
+function nearest() {
+  let best = null, distSq = 5.5 * 5.5;
+  for (const n of npcs) { const d = player.position.distanceToSquared(n.group.position); if (d < distSq) { best = { type: "npc", item: n }; distSq = d; } }
+  for (const p of props) { const d = player.position.distanceToSquared(p.pos); if (d < distSq) { best = { type: "prop", item: p }; distSq = d; } }
+  return best;
+}
+function interact() {
+  if ($("dialog").style.display === "grid") return;
+  const n = nearest();
+  if (!n) { $("hint").textContent = "No hay nada cerca. Explora el fraccionamiento y busca los marcadores."; return; }
+  if (n.type === "npc") talk(n.item.kind); else interactProp(n.item.id);
+}
+const keys = {};
+addEventListener("keydown", e => {
+  keys[e.key.toLowerCase()] = true;
+  if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key)) e.preventDefault();
+  if (e.key.toLowerCase() === "e") interact();
+  if (e.key.toLowerCase() === "j") journal();
+  if (e.key === "Escape") {
+    if ($("pause").style.display === "grid") $("pause").style.display = "none";
+    else pauseGame();
+  }
+});
+addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+function journal() {
+  if ($("hud").style.display !== "block") return;
+  $("journalContent").innerHTML =
+    "<p><b>Objetivo:</b> " + state.goal + "</p><p>" + state.goalText + "</p>" +
+    "<p><b>Pruebas reunidas:</b></p>" +
+    (state.clues.length ? state.clues.map(c => "<p>• " + c + "</p>").join("") : "<p class='muted'>Todavía no tienes pruebas.</p>") +
+    "<p><b>Confianza:</b> " + state.trust + " · <b>Sospecha:</b> " + state.suspicion + "</p>";
+  $("journal").style.display = "grid";
+}
+function pauseGame() {
+  if ($("dialog").style.display === "grid" || $("journal").style.display === "grid") return;
+  save(); $("pause").style.display = "grid";
+}
+$("journalBtn").onclick = journal;
+$("closeJournal").onclick = () => $("journal").style.display = "none";
+$("pauseBtn").onclick = pauseGame;
+$("resume").onclick = () => $("pause").style.display = "none";
+$("newGame").onclick = () => { localStorage.removeItem("valleNorteStory"); location.reload(); };
+
+// Joystick móvil
+let joy = { x: 0, y: 0 }, running = false, joyPointer = null;
+const stick = $("stick"), nub = $("nub");
+function setJoy(e) {
+  const r = stick.getBoundingClientRect();
+  const dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2;
+  const len = Math.hypot(dx, dy), k = Math.min(1, 45 / (len || 1));
+  joy.x = dx / 45 * k; joy.y = dy / 45 * k;
+  nub.style.transform = "translate(" + joy.x * 45 + "px," + joy.y * 45 + "px)";
+}
+stick.addEventListener("pointerdown", e => { e.preventDefault(); joyPointer = e.pointerId; stick.setPointerCapture(joyPointer); setJoy(e); });
+stick.addEventListener("pointermove", e => { if (e.pointerId === joyPointer) { e.preventDefault(); setJoy(e); } });
+function stopJoy() { joyPointer = null; joy = { x: 0, y: 0 }; nub.style.transform = "translate(0,0)"; }
+stick.addEventListener("pointerup", stopJoy);
+stick.addEventListener("pointercancel", stopJoy);
+$("useBtn").onclick = interact;
+$("runBtn").addEventListener("pointerdown", () => running = true);
+["pointerup","pointercancel","pointerleave"].forEach(ev => $("runBtn").addEventListener(ev, () => running = false));
+
+// Cámara orbital: arrastrar con clic izquierdo (o dedo fuera del joystick)
+let yaw = SPAWN.yaw, camYaw = SPAWN.camYaw, camPitch = .58, walkTime = 0, cameraReady = false;
+let cameraDragging = false, lastMouseX = 0, lastMouseY = 0;
+renderer.domElement.style.cursor = "grab";
+renderer.domElement.addEventListener("contextmenu", e => e.preventDefault());
+renderer.domElement.addEventListener("pointerdown", e => {
+  if (e.button === 0 && $("hud").style.display === "block" &&
+      $("dialog").style.display !== "grid" && $("journal").style.display !== "grid" && $("pause").style.display !== "grid") {
+    cameraDragging = true; lastMouseX = e.clientX; lastMouseY = e.clientY;
+    renderer.domElement.setPointerCapture(e.pointerId);
+    renderer.domElement.style.cursor = "grabbing";
+  }
+});
+renderer.domElement.addEventListener("pointermove", e => {
+  if (!cameraDragging) return;
+  camYaw -= (e.clientX - lastMouseX) * .006;
+  camPitch = clamp(camPitch + (e.clientY - lastMouseY) * .004, .16, 1.12);
+  lastMouseX = e.clientX; lastMouseY = e.clientY;
+});
+function stopCameraDrag() { cameraDragging = false; renderer.domElement.style.cursor = "grab"; }
+renderer.domElement.addEventListener("pointerup", stopCameraDrag);
+renderer.domElement.addEventListener("pointercancel", stopCameraDrag);
+
+// ---------- Inicio / guardado ----------
+function updateClock() {
+  const hh = String(Math.floor(state.minutes / 60) % 24).padStart(2, "0");
+  const mm = String(Math.floor(state.minutes % 60)).padStart(2, "0");
+  $("clock").textContent = "DÍA 1 · " + hh + ":" + mm;
+}
+function begin(restore) {
+  state.started = true;
+  const p = restore && state.pos ? state.pos : SPAWN;
+  player.position.set(p.x, 0, p.z);
+  yaw = p.yaw ?? SPAWN.yaw; camYaw = p.camYaw ?? SPAWN.camYaw;
+  cameraReady = false;
+  $("start").style.display = "none";
+  $("hud").style.display = "block";
+  $("mobile").style.display = innerWidth < 800 ? "block" : "none";
+  $("money").textContent = "$" + state.cash;
+  $("goal").textContent = state.goal;
+  $("goalText").textContent = state.goalText;
+  updateClock(); save();
+}
+load();
+if (state.started) { $("continue").style.display = "block"; $("continue").onclick = () => begin(true); }
+$("begin").onclick = () => { localStorage.removeItem("valleNorteStory"); state = freshState(); begin(false); };
+
+// ---------- Minimapa del fraccionamiento (norte arriba) ----------
+const mapCtx = $("map").getContext("2d");
+function drawMap() {
+  const W = 180, H = 225, s = 1.32;
+  const px = x => W / 2 + x * s, pz = z => H / 2 + (z + 4) * s;
+  mapCtx.fillStyle = "#172326"; mapCtx.fillRect(0, 0, W, H);
+  mapCtx.fillStyle = "#2e4a34";
+  mapCtx.fillRect(px(-15), pz(-56), 30 * s, 28 * s);   // Deportivo
+  mapCtx.fillRect(px(-47), pz(-63), 11 * s, 30 * s);   // Parque Club
+  mapCtx.strokeStyle = "#7d8a84"; mapCtx.lineCap = "round";
+  for (const [x1, z1, x2, z2, w] of STREETS) {
+    mapCtx.lineWidth = Math.max(1.5, w * s * .55);
+    mapCtx.beginPath(); mapCtx.moveTo(px(x1), pz(z1)); mapCtx.lineTo(px(x2), pz(z2)); mapCtx.stroke();
+  }
+  mapCtx.fillStyle = "#80d8bc";
+  for (const n of npcs) { mapCtx.beginPath(); mapCtx.arc(px(n.group.position.x), pz(n.group.position.z), 3, 0, 7); mapCtx.fill(); }
+  mapCtx.fillStyle = "#ffd479";
+  for (const p of props) { mapCtx.beginPath(); mapCtx.arc(px(p.pos.x), pz(p.pos.z), 2.5, 0, 7); mapCtx.fill(); }
+  mapCtx.fillStyle = "#fff";
+  mapCtx.beginPath(); mapCtx.arc(px(player.position.x), pz(player.position.z), 4, 0, 7); mapCtx.fill();
+  mapCtx.strokeStyle = "#fff"; mapCtx.lineWidth = 2;
+  mapCtx.beginPath();
+  mapCtx.moveTo(px(player.position.x), pz(player.position.z));
+  mapCtx.lineTo(px(player.position.x + Math.sin(yaw) * 4), pz(player.position.z + Math.cos(yaw) * 4));
+  mapCtx.stroke();
+  mapCtx.fillStyle = "#cfe3da"; mapCtx.font = "bold 11px Arial"; mapCtx.fillText("N", W - 16, 16);
+}
+
+// ---------- Movimiento, colisiones y cámara ----------
+function dampAngle(current, target, lambda, dt) {
+  const delta = Math.atan2(Math.sin(target - current), Math.cos(target - current));
+  return current + delta * (1 - Math.exp(-lambda * dt));
+}
+const PLAYER_RADIUS = .48;
+function blockedAt(x, z) {
+  for (const b of buildingBoxes)
+    if (x > b.minX - PLAYER_RADIUS && x < b.maxX + PLAYER_RADIUS &&
+        z > b.minZ - PLAYER_RADIUS && z < b.maxZ + PLAYER_RADIUS) return true;
+  return false;
+}
+function moveWithSlide(dx, dz) {
+  if (!blockedAt(player.position.x + dx, player.position.z)) player.position.x += dx;
+  if (!blockedAt(player.position.x, player.position.z + dz)) player.position.z += dz;
+  player.position.x = clamp(player.position.x, BOUNDS.minX, BOUNDS.maxX);
+  player.position.z = clamp(player.position.z, BOUNDS.minZ, BOUNDS.maxZ);
+  // Recorte diagonal suroeste del polígono
+  if (player.position.z > 28)
+    player.position.x = Math.max(player.position.x, -50 + (player.position.z - 28) * .23);
+}
+const clock = new THREE.Clock();
+const target = new THREE.Vector3(), camPos = new THREE.Vector3(), camRay = new THREE.Vector3();
+function cameraClearance(origin, desired) {
+  camRay.subVectors(desired, origin);
+  const length = camRay.length(); camRay.normalize();
+  let allowed = length;
+  for (let d = .6; d < length; d += .6) {
+    const x = origin.x + camRay.x * d, y = origin.y + camRay.y * d, z = origin.z + camRay.z * d;
+    for (const b of buildingBoxes) {
+      if (y > b.h + .3) continue; // la cámara pasa por encima de las casas
+      if (x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ) { allowed = Math.max(4.5, d - .7); d = length; break; }
+    }
+  }
+  return origin.clone().addScaledVector(camRay, allowed);
+}
+
+let mapTimer = 0, saveTimer = 0, minuteTimer = 0;
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), .04), t = clock.elapsedTime;
+  const playing = $("hud").style.display === "block" &&
+    $("dialog").style.display !== "grid" && $("journal").style.display !== "grid" && $("pause").style.display !== "grid";
+  if (playing) {
+    const forwardInput = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - joy.y;
+    const strafeInput = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + joy.x;
+    const inputLen = Math.hypot(forwardInput, strafeInput);
+    if (inputLen > .08) {
+      const forward = forwardInput / inputLen, strafe = strafeInput / inputLen;
+      const dx = Math.sin(camYaw) * forward - Math.cos(camYaw) * strafe;
+      const dz = Math.cos(camYaw) * forward + Math.sin(camYaw) * strafe;
+      const pace = (keys.shift || running) ? 8.4 : 5.4;
+      moveWithSlide(dx * pace * dt, dz * pace * dt);
+      yaw = dampAngle(yaw, Math.atan2(dx, dz), 12, dt);
+      walkTime += dt * 11;
+      legs[0].rotation.x = Math.sin(walkTime) * .65;
+      legs[1].rotation.x = -Math.sin(walkTime) * .65;
+      arms[0].rotation.x = -legs[0].rotation.x * .55;
+      arms[1].rotation.x = -legs[1].rotation.x * .55;
+    } else {
+      for (const limb of legs.concat(arms)) limb.rotation.x = THREE.MathUtils.damp(limb.rotation.x, 0, 10, dt);
+    }
+    player.rotation.y = yaw;
+
+    const n = nearest();
+    $("hint").textContent = n
+      ? "E · " + (n.type === "npc" ? "Hablar con " + n.item.name : "Examinar " + n.item.name)
+      : "Sigue las calles del fraccionamiento y busca los marcadores verdes.";
+    for (const x of npcs) x.ring.rotation.z = t * .7;
+    for (const p of props) p.ring.rotation.z = t * .7;
+
+    const orbitDistance = 10.5, flat = Math.cos(camPitch) * orbitDistance;
+    target.set(player.position.x, 1.15, player.position.z);
+    camPos.set(
+      player.position.x - Math.sin(camYaw) * flat,
+      Math.sin(camPitch) * orbitDistance,
+      player.position.z - Math.cos(camYaw) * flat
+    );
+    const safeCam = cameraClearance(target, camPos);
+    if (!cameraReady) { camera.position.copy(safeCam); cameraReady = true; }
+    else camera.position.lerp(safeCam, 1 - Math.exp(-8 * dt));
+    camera.lookAt(target);
+
+    mapTimer += dt; saveTimer += dt; minuteTimer += dt;
+    if (mapTimer > .12) { mapTimer = 0; drawMap(); }
+    if (minuteTimer > 2) { minuteTimer = 0; state.minutes += 1; updateClock(); }
+    if (saveTimer > 5) { saveTimer = 0; save(); }
+  }
+  renderer.render(scene, camera);
+}
+loop();
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 800 ? 1.3 : 1.6));
+  if ($("hud").style.display === "block") $("mobile").style.display = innerWidth < 800 ? "block" : "none";
+});
+
+// Gancho de depuración para pruebas en navegador
+window.VALLE_NORTE_DEBUG = {
+  player, renderer, scene,
+  state: () => state,
+  teleport: (x, z) => { player.position.set(x, 0, z); cameraReady = false; },
+  houses: bodies.length, buildings: buildingBoxes.length
+};
+</script>
+</body>
+</html>
