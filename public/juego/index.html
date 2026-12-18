@@ -173,7 +173,7 @@ function cube(parent, x, y, z, w, h, d, material) {
 let seed = 20261217;
 function rand() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
 
-// ---------- Mapa real: Hacienda Real de Tultepec ----------
+// ---------- Mapa real: Hacienda Real de Tultepec ----------\n// Primera zona jugable prioritaria: Circuito Gladiolas y Parque Gladiolas.\n// La geometría se deriva del plano OSM/PDF compartido; no se inventa una cuadrícula.
 // Geometría vial, parques, edificios y referencias de OpenStreetMap
 // (© OpenStreetMap contributors, ODbL), proyectada a escala jugable
 // (1 unidad ≈ 2.9 m, norte = -z). Origen: Parque Gladiolas.
@@ -188,7 +188,7 @@ const REAL_BUILDINGS = [[200.1,112.5,23.6,25.9,1.49,4.7,2],[178.0,210.0,14.0,25.
 // Parques y canchas reales
 const PARKS = [{"name":"","kind":"pitch","pts":[[186.6,-156.5],[183.8,-144.8],[178.9,-124.1],[199.5,-119.3],[207.2,-151.7]]},{"name":"","kind":"pitch","pts":[[167.6,-151.5],[163.4,-132.6],[169.6,-131.2],[173.8,-150.1]]},{"name":"","kind":"pitch","pts":[[175.4,-146.7],[171.4,-129.9],[179.8,-127.9],[183.8,-144.8]]},{"name":"Deportivo CTM","kind":"sports_centre","pts":[[162.9,-125.1],[160.4,-112.6],[174.4,-109.3],[176.5,-123.0]]},{"name":"","kind":"park","pts":[[153.9,243.7],[148.1,269.0],[175.9,275.3],[181.7,249.9]]},{"name":"","kind":"pitch","pts":[[43.1,246.5],[50.9,248.3],[46.8,266.6],[38.8,264.5]]},{"name":"","kind":"pitch","pts":[[280.8,-130.1],[278.6,-121.2],[283.2,-120.0],[285.4,-129.0]]},{"name":"Parque de Petunias","kind":"park","pts":[[-11.9,-66.0],[25.8,-57.0],[38.9,-111.9],[-1.6,-121.1]]},{"name":"Parque Gladiolas","kind":"park","pts":[[-17.5,-31.5],[-28.7,24.8],[-6.9,30.1],[-2.9,8.6],[5.9,11.7],[9.0,1.8],[25.2,6.6],[32.1,-20.1]]},{"name":"Parque Los Lirios","kind":"park","pts":[[-23.6,58.0],[-33.3,97.1],[-9.8,102.7],[-0.9,63.0]]},{"name":"Parque Las Camelias","kind":"park","pts":[[-54.9,198.2],[-64.3,235.2],[-41.4,240.4],[-33.5,203.1]]},{"name":"Parque Los Claveles","kind":"park","pts":[[-71.3,268.2],[-50.3,273.3],[-58.2,306.3],[-79.1,299.8]]},{"name":"Parque Las Jacarandas","kind":"park","pts":[[-2.6,275.5],[-6.6,293.8],[6.0,296.5],[10.0,278.2]]},{"name":"Parque Margaritas","kind":"park","pts":[[46.7,69.1],[56.8,71.7],[66.0,33.3],[55.5,30.7]]},{"name":"Parque Las Violetas","kind":"park","pts":[[-72.3,0.5],[-60.0,3.0],[-68.4,42.6],[-81.1,39.7]]},{"name":"Plaza Tultepec","kind":"park","pts":[[-121.1,265.2],[-122.7,261.4],[-127.7,257.5],[-132.6,256.6],[-138.6,260.3],[-143.4,264.8],[-146.6,271.3],[-149.2,279.7],[-148.6,283.9],[-146.2,288.5],[-142.6,292.9],[-138.4,294.8],[-134.7,295.6],[-130.8,294.4],[-126.9,291.4],[-124.5,285.2],[-122.3,275.9]]},{"name":"Parque Orquídeas","kind":"park","pts":[[92.6,-127.2],[102.1,-124.9],[92.8,-83.0],[83.2,-85.5]]},{"name":"","kind":"park","pts":[[202.6,22.3],[232.5,29.4],[226.2,55.5],[196.3,48.4]]},{"name":"","kind":"park","pts":[[304.3,272.4],[302.7,280.3],[274.3,275.5],[275.6,267.2]]},{"name":"","kind":"park","pts":[[302.2,57.3],[301.2,63.1],[288.0,61.0],[288.2,56.9]]},{"name":"","kind":"park","pts":[[294.9,46.3],[293.5,52.8],[288.9,52.5],[289.9,45.6]]},{"name":"","kind":"park","pts":[[299.6,124.3],[298.6,127.6],[291.5,127.5],[284.8,129.9],[286.8,122.5]]},{"name":"","kind":"park","pts":[[281.9,135.1],[290.3,133.1],[287.9,145.7],[273.4,143.7],[275.2,134.2]]},{"name":"","kind":"park","pts":[[272.4,235.1],[271.8,240.6],[258.3,238.4],[259.4,233.0]]},{"name":"","kind":"park","pts":[[221.6,-54.9],[251.5,-47.8],[245.2,-21.7],[215.3,-28.8]]}];
 const POIS = {"Escuela Primaria General Ignacio Zaragoza":[-43.1,158.0],"Mercado Soriana Tultepec":[-146.3,209.6],"Elektra":[-117.0,204.6],"Coppel Hacienda":[-161.9,231.9],"Escuela Secundaria 837 Pablo Latapí Sarre":[11.4,18.5],"DIF Real de Tultepec":[-20.4,23.0],"Jardín de niños Agripín García Estrada":[-50.4,136.7],"Delegación Real de Tultepec":[-4.3,25.5],"Escuela Telesecundaria Benito Juárez":[-102.4,158.8],"Iglesia Hacienda Real de Tultepec":[23.2,186.5],"Oxxo Real de Tultepec":[-111.5,251.0],"Deportivo CTM":[167.4,-119.0],"Lic. Mario Colín Sanchez":[200.1,112.5],"Secundaria Juan Rulfo":[208.1,211.6],"CECYTEM Tultepec":[267.9,-129.0],"Laboratorio Cecytem":[255.1,-138.1],"Parque de Petunias":[7.9,-84.4],"Parque Gladiolas":[-0.1,0.1],"Parque Los Lirios":[-18.3,75.7],"Parque Las Camelias":[-49.8,215.0],"Parque Los Claveles":[-66.0,283.1],"Parque Las Jacarandas":[0.8,283.9],"Parque Margaritas":[54.3,54.8],"Parque Las Violetas":[-70.8,17.3],"Plaza Tultepec":[-134.3,276.9],"Parque Orquídeas":[92.6,-109.6],"Cuartel Regional de la Guardia Nacional":[242.1,-102.4],"DIF":[141.6,195.8],"Delegación Municipal Tultepec":[151.9,181.2],"CECyTEM Tultepec":[266.9,-111.8],"EDAYO Tultepec":[179.5,162.3],"Liconsa U CTM Tultepec":[158.2,211.0],"E 56":[142.6,221.1],"E 53":[134.7,225.1]};
-const STREET_SIGNS = {"Calle Hacienda Real de Tultepec Poniente":[-30.35,-122.05,2.96],"Circuito San Pablo":[223.55,197.2,-0.22],"Avenida Hacienda Las Rosas":[87.55,16.9,-0.21],"Hacienda Las Dalias":[-51.35,110.19999999999999,-1.79],"Calle Hacienda Real de Tultepec Oriente":[83.9,-95.85,2.92],"Avenida De Las Rosas":[74.5,260.3,2.93],"Hacienda Los Lirios":[-58.099999999999994,79.95,2.9],"Hacienda Las Gladiolas":[-36.5,-21.0,2.94],"Circuito Hacienda Petunias":[13.7,-119.55000000000001,1.34],"Avenida De Los Geranios":[121.4,-59.25,2.93],"Hacienda Las Jacarandas":[13.9,264.9,-0.22]};
+const STREET_SIGNS = {"Calle Hacienda Real de Tultepec Poniente":[-30.35,-122.05,2.96],"Circuito San Pablo":[223.55,197.2,-0.22],"Avenida Hacienda Las Rosas":[87.55,16.9,-0.21],"Hacienda Las Dalias":[-51.35,110.19999999999999,-1.79],"Calle Hacienda Real de Tultepec Oriente":[83.9,-95.85,2.92],"Avenida De Las Rosas":[74.5,260.3,2.93],"Hacienda Los Lirios":[-58.099999999999994,79.95,2.9],"Hacienda Las Gladiolas":[-36.5,-21.0,2.94],"Calle Hacienda Las Gladiolas 1":[-21.5,-15.0,2.94],"Calle Hacienda Las Gladiolas 2":[22.0,-10.0,2.94],"Hacienda Las Amapolas":[0.0,35.0,-0.21],"Hacienda Jazmín":[0.0,-35.0,-0.21],"Circuito Hacienda Real de Tultepec":[37.0,5.0,2.92],"Circuito Hacienda Petunias":[13.7,-119.55000000000001,1.34],"Avenida De Los Geranios":[121.4,-59.25,2.93],"Hacienda Las Jacarandas":[13.9,264.9,-0.22]};
 const TRAFFIC_PATHS = [[[113.2,-98.0],[96.3,-23.5],[78.8,57.3],[60.5,135.3],[48.3,187.4],[36.2,239.4],[24.3,291.1]],[[211.7,268.5],[220.2,231.3],[223.5,216.8],[226.5,203.5],[229.1,192.1],[232.1,178.8],[235.3,164.8],[243.9,127.0],[252.6,88.8],[259.8,49.9],[267.6,10.5],[276.7,-28.7],[285.4,-67.5],[288.6,-81.4],[288.8,-84.8],[288.5,-88.2],[287.3,-91.3],[285.1,-93.8],[254.4,-121.3],[251.9,-122.6],[249.1,-123.4],[246.5,-123.5],[244.0,-123.1],[227.8,-118.0],[202.8,-110.6],[200.6,-109.4],[199.3,-108.0],[198.4,-106.4],[197.6,-104.0],[196.9,-101.7],[193.4,-87.7],[185.5,-49.3],[181.0,-28.2],[177.0,-10.5],[168.0,28.3],[159.4,67.4],[154.5,91.0],[150.8,106.3],[141.7,145.2],[138.5,158.8],[136.0,171.4],[133.3,183.6],[130.2,196.7],[127.1,210.9],[122.4,231.7],[118.8,249.0],[109.9,288.2]],[[67.8,291.0],[70.2,280.1],[78.8,240.5],[78.9,239.7],[82.0,225.7],[85.0,211.8],[88.0,197.8],[91.0,184.0],[94.0,170.6],[99.5,150.7]]];
 const STORY = {"spawn":[-10.9,30.5,-1.81],"lalo":[-116.7,203.3,-1.8],"lupita":[-4.7,27.1,-1.8],"phone":[166.3,-114.0,1.35],"rios":[145.9,179.8,2.92],"ines":[262.4,-130.1,2.94],"note":[0.0,-0.0,0],"chico":[269.4,-127.1,2.94],"locker":[273.4,-125.1,2.94],"truck":[223.55,197.2,-0.22]};
 const buildingBoxes = [];
@@ -222,7 +222,7 @@ scene.add(floor);
 // Cada tramo se valida contra TODAS las demás vialidades: si un pedazo de
 // banqueta o camellón caería sobre otro arroyo (crucero, curva o calle
 // paralela), ese pedazo simplemente no se dibuja.
-const roadBoxes = [], walkBoxes = [], medianCurbs = [], medianGrass = [], medianTreePos = [];
+const roadBoxes = [], walkBoxes = [], curbBoxes = [], medianCurbs = [], medianGrass = [], medianTreePos = [];
 function clearOfRoads(x, z, own) {
   for (const o of STREETS) {
     if (o === own) continue;
@@ -245,7 +245,7 @@ for (const seg of STREETS) {
       const ex = x1 + ux * (d + segLen) + px * side * (w / 2 + .32);
       const ez = z1 + uz * (d + segLen) + pz * side * (w / 2 + .32);
       if (!clearOfRoads(cx, cz, seg) || !clearOfRoads(ex, ez, seg)) continue;
-      walkBoxes.push({ x: cx, y: .05, z: cz, sx: .62, sy: .12, sz: segLen, ry });
+      walkBoxes.push({ x: cx + px * side * .22, y: .055, z: cz + pz * side * .22, sx: 1.12, sy: .13, sz: segLen, ry });\n      const curbX = x1 + ux * (d + segLen / 2) + px * side * (w / 2 + .12);\n      const curbZ = z1 + uz * (d + segLen / 2) + pz * side * (w / 2 + .12);\n      if (clearOfRoads(curbX, curbZ, seg)) curbBoxes.push({ x: curbX, y: .12, z: curbZ, sx: .2, sy: .24, sz: segLen, ry, color: 0xd8d4c8 });
     }
   }
   if (w >= 9 && len > 20) { // camellón validado tramo por tramo
@@ -263,7 +263,7 @@ for (const seg of STREETS) {
   }
 }
 instancedBoxes(roadBoxes, mats.road, false, "receive");
-instancedBoxes(walkBoxes, mats.walk, false, "receive");
+instancedBoxes(walkBoxes, mats.walk, false, "receive");\ninstancedBoxes(curbBoxes, M(0xffffff), true, "receive");
 instancedBoxes(medianCurbs, M(0xffffff), false, "receive");
 instancedBoxes(medianGrass, M(0x5d8455), false, "receive");
 
@@ -353,7 +353,7 @@ for (const [x, z, w, d, ry, h, type] of REAL_BUILDINGS) {
   faces.sort((a, b) => (b.n[0] * streetDir[0] + b.n[1] * streetDir[1]) -
                        (a.n[0] * streetDir[0] + a.n[1] * streetDir[1]));
   const face = faces[0];
-  if (realCenters.some(([hx, hz]) => Math.hypot(hx - x, hz - z) < 5.2)) continue;
+  if (realCenters.some(([hx, hz, hr = 0]) => Math.hypot(hx - x, hz - z) < Math.max(8.2, hr + (w + d) * .25))) continue;
   if (Object.values(POIS).some(([qx, qz]) => Math.hypot(qx - x, qz - z) < 10.5)) continue;
   if (Object.values(STORY).some(v => Math.hypot(v[0] - x, v[1] - z) < 9)) continue;
   const apartment = type === 1;
@@ -362,7 +362,7 @@ for (const [x, z, w, d, ry, h, type] of REAL_BUILDINGS) {
     face.n[0], face.n[1],
     { ry, faceDist: face.faceDist, faceWidth: face.faceWidth, apartment,
       color: apartment ? apartmentColors[Math.floor(rand() * apartmentColors.length)] : undefined });
-  realCenters.push([x, z]);
+  realCenters.push([x, z, Math.hypot(w, d) * .5]);
 }
 const houseCenters = [...realCenters];
 const storyPts = Object.values(STORY).map(v => [v[0], v[1]]);
@@ -382,9 +382,9 @@ for (const seg of STREETS) {
       if (storyPts.some(([qx, qz]) => Math.hypot(qx - x, qz - z) < 10)) continue;
       if (Object.values(POIS).some(([qx, qz]) => Math.hypot(qx - x, qz - z) < 12)) continue;
       if (Math.hypot(24 - x, 14 - z) < 13) continue; // oficina Quálitas
-      if (houseCenters.some(([hx, hz]) => Math.hypot(hx - x, hz - z) < 6.4)) continue;
+      if (houseCenters.some(([hx, hz, hr = 0]) => Math.hypot(hx - x, hz - z) < Math.max(8.0, hr + 4.2))) continue;
       if (STREETS.some(o => o !== seg && distToSegment(x, z, o) < o[4] / 2 + 2)) continue;
-      houseCenters.push([x, z]);
+      houseCenters.push([x, z, 4.2]);
       addHouse(x, z, 4.3 + rand() * .8, 5 + rand() * 1.2, 3.6 + rand() * 1.7, -px * side, -pz * side, { fence: true });
     }
   }
@@ -1355,7 +1355,7 @@ function freshState() {
   return { started: false, chapter: 0, cash: 180, trust: 0, suspicion: 0, clues: [], flags: {},
     ending: "", minutes: 18 * 60 + 42, pos: { ...SPAWN },
     goal: "Encuentra a alguien que conozca a Mara",
-    goalText: "Sal de Hacienda Las Gladiolas y ve al taller de Lalo, junto al Elektra sobre la Av. Hacienda Las Rosas. Sigue la columna de luz." };
+    goalText: "Comienza en Circuito Gladiolas, junto al Parque Gladiolas. Explora la zona y sigue el circuito hacia el taller de Lalo." };
 }
 let state = freshState();
 function save() {
