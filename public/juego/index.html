@@ -260,7 +260,7 @@ const floor = new THREE.Mesh(new THREE.PlaneGeometry(760, 680), mats.grass);
 floor.rotation.x = -Math.PI / 2; floor.position.set(30, -.1, 80); floor.receiveShadow = true;
 scene.add(floor);
 
-// Calles, banquetas y camellones instanciados.
+// Calles, banquetas y camellones instanciados con juntas solapadas y esquinas conectadas.
 // Cada tramo se valida contra TODAS las demás vialidades: si un pedazo de
 // banqueta o camellón caería sobre otro arroyo (crucero, curva o calle
 // paralela), ese pedazo simplemente no se dibuja.
@@ -276,24 +276,31 @@ for (const seg of STREETS) {
   const [x1, z1, x2, z2, w] = seg;
   const len = Math.hypot(x2 - x1, z2 - z1), ry = Math.atan2(x2 - x1, z2 - z1);
   const ux = (x2 - x1) / len, uz = (z2 - z1) / len, px = uz, pz = -ux;
-  roadBoxes.push({ x: (x1 + x2) / 2, y: -.02, z: (z1 + z2) / 2, sx: w, sy: .08, sz: len + w * .3, ry });
-  if (w >= 5.4 && len > 9) for (const side of [-1, 1]) {
-    // Banqueta en pedazos cortos validados, fuera del arroyo
-    for (let d = 2.5; d < len - 2.5; d += 1.15) {
-      const segLen = Math.min(1.15, len - 2.5 - d);
-      if (segLen < .35) continue;
-      const cx = x1 + ux * (d + segLen / 2) + px * side * (w / 2 + .32);
-      const cz = z1 + uz * (d + segLen / 2) + pz * side * (w / 2 + .32);
-      const ex = x1 + ux * (d + segLen) + px * side * (w / 2 + .32);
-      const ez = z1 + uz * (d + segLen) + pz * side * (w / 2 + .32);
+  roadBoxes.push({ x: (x1 + x2) / 2, y: -.025, z: (z1 + z2) / 2, sx: w, sy: .10, sz: len + w * .22, ry });
+  if (w >= 5.4 && len > 4.5) for (const side of [-1, 1]) {
+    // Banqueta continua en módulos solapados ligeramente para evitar juntas visibles.
+    // Se acerca a las esquinas y se recorta donde cruza otra calle.
+    const sidewalkWidth = 1.18, sidewalkOffset = w / 2 + sidewalkWidth / 2 + .13;
+    const step = 1.0, start = .7, end = len - .7;
+    for (let d = start; d < end; d += step) {
+      const segLen = Math.min(step + .035, end - d);
+      if (segLen < .25) continue;
+      const mid = d + segLen / 2;
+      const cx = x1 + ux * mid + px * side * sidewalkOffset;
+      const cz = z1 + uz * mid + pz * side * sidewalkOffset;
+      const ex = x1 + ux * (d + segLen) + px * side * sidewalkOffset;
+      const ez = z1 + uz * (d + segLen) + pz * side * sidewalkOffset;
       if (!clearOfRoads(cx, cz, seg) || !clearOfRoads(ex, ez, seg)) continue;
-      walkBoxes.push({ x: cx + px * side * .22, y: .055, z: cz + pz * side * .22, sx: 1.12, sy: .13, sz: segLen + .08, ry });
-      const curbX = x1 + ux * (d + segLen / 2) + px * side * (w / 2 + .12);
-      const curbZ = z1 + uz * (d + segLen / 2) + pz * side * (w / 2 + .12);
-      if (clearOfRoads(curbX, curbZ, seg)) curbBoxes.push({ x: curbX, y: .12, z: curbZ, sx: .2, sy: .24, sz: segLen, ry, color: 0xd8d4c8 });
+      walkBoxes.push({ x: cx, y: .075, z: cz, sx: sidewalkWidth, sy: .16, sz: segLen, ry });
+      // Guarnición elevada justo en el borde del arroyo, continua y visible.
+      const curbOffset = w / 2 + .13;
+      const curbX = x1 + ux * mid + px * side * curbOffset;
+      const curbZ = z1 + uz * mid + pz * side * curbOffset;
+      if (clearOfRoads(curbX, curbZ, seg))
+        curbBoxes.push({ x: curbX, y: .145, z: curbZ, sx: .22, sy: .29, sz: segLen, ry, color: 0xd8d4c8 });
     }
   }
-  if (w >= 9 && len > 20) { // camellón validado tramo por tramo
+  if (w >= 9 && len > 20) { // camellón sólo en avenidas anchas y fuera de cruces
     let lastTree = -99;
     for (let d = 6; d < len - 6; d += 5) {
       const segLen = Math.min(5, len - 6 - d);
@@ -318,7 +325,7 @@ for (const a of STREETS) for (const b of STREETS) {
         Math.hypot(x-b[2],z-b[3]) < 3.5) {
       if (!seenCorners.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.4)) {
         seenCorners.push([x,z]);
-        cornerPads.push({x,y:.055,z,sx:1.45,sy:.12,sz:1.45,color:0xbdb49c});
+        cornerPads.push({x,y:.075,z,sx:2.05,sy:.16,sz:2.05,color:0xbdb49c});
       }
     }
   }
