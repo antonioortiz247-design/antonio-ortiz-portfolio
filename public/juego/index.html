@@ -317,6 +317,7 @@ for (const seg of STREETS) {
 // No se colocan losetas cuadradas en los cruces: las intersecciones quedan libres y el asfalto continuo.
 // Fase 1: primero se dibuja únicamente la calzada. Banquetas, guarniciones y camellones se activarán después de validar las calles.
 const ROADWORK_PHASE = 1;
+const MAP_SURVEY_MODE = true;
 if (ROADWORK_PHASE >= 2) {
   instancedBoxes(walkBoxes, mats.walk, false, "receive");
   instancedBoxes(curbBoxes, M(0xffffff), true, "receive");
@@ -501,6 +502,7 @@ if (ROADWORK_MODE) { buildingBoxes.length = 0; doorPositions.length = 0; }
 
 // Letreros de referencias reales y lugares de la historia
 const landmarkBodies = [], landmarkRoofs = [];
+const shopGlowMat = new THREE.MeshLambertMaterial({ color: 0x9fd4d8, emissive: 0x2a4a4d });
 function landmark(name, x, z, w, d, h, color, signRy = 0, body = true, signBg = "#18302ddd", signFg = "#f0f5ee") {
   if (body) {
     landmarkBodies.push({ x, y: h / 2, z, sx: w, sy: h, sz: d, color });
@@ -523,6 +525,7 @@ function landmark(name, x, z, w, d, h, color, signRy = 0, body = true, signBg = 
   sign.rotation.y = signRy;
   scene.add(sign);
 }
+if (!MAP_SURVEY_MODE) {
 landmark("ELEKTRA", POIS["Elektra"][0], POIS["Elektra"][1], 13, 10, 6, 0xb8452f, 0, true, "#d63c2e", "#ffe45e");
 landmark("COPPEL", POIS["Coppel Hacienda"][0], POIS["Coppel Hacienda"][1], 13, 11, 6, 0x2c5f8a, 0, true, "#1d4e89", "#ffd23c");
 landmark("SORIANA", POIS["Mercado Soriana Tultepec"][0], POIS["Mercado Soriana Tultepec"][1], 16, 12, 6.5, 0x3f7a4d, 0, true, "#1e7a46", "#ffffff");
@@ -538,7 +541,6 @@ landmark("COMANDANCIA", STORY.rios[0] + 8, STORY.rios[1] - 8, 9, 8, 5.5, 0x5d718
 landmark("TERMINAL", STORY.ines[0] + 12, STORY.ines[1] - 10, 12, 9, 5, 0x8b9a94);
 
 // Frente comercial: vitrina encendida, toldo, entrada, mercancía y gente
-const shopGlowMat = new THREE.MeshLambertMaterial({ color: 0x9fd4d8, emissive: 0x2a4a4d });
 function storefront(x, z, w, ry, awningColor) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
   cube(g, 0, 1.5, 0, w, 3, .18, shopGlowMat);                       // vitrina
@@ -598,8 +600,10 @@ storefront(STORY.lupita[0] - 9, STORY.lupita[1] - 3.4, 6.5, 0, 0x9b5f78);
   for (let i = -1; i <= 1; i++) cube(g, i * .85, .35, 1.15, .5, .7, .5, M(0xd63c2e));
 }
 instancedBoxes(landmarkBodies, M(0xffffff), true);
+}
 instancedBoxes(landmarkRoofs.map(r => ({ ...r, color: 0x6e5a4e })), mats.roof, true);
 
+if (!MAP_SURVEY_MODE) {
 // Luminarias en avenidas y árboles en parques y banquetas
 const lampPos = [];
 for (const [x1, z1, x2, z2, w] of STREETS) {
@@ -648,6 +652,7 @@ instancedBoxes(treePos.map(([x, z]) => ({ x, y: .9, z, sx: .3, sy: 1.8, sz: .3 }
   scene.add(crowns);
 }
 
+}
 // Cerros lejanos (silueta tipo Sierra de Guadalupe)
 {
   const hills = [];
@@ -661,6 +666,9 @@ instancedBoxes(treePos.map(([x, z]) => ({ x, y: .9, z, sx: .3, sy: 1.8, sz: .3 }
 }
 
 // ---------- Detalle urbano ----------
+// Modo de levantamiento: se ocultan temporalmente comercios, vehículos, farolas, letreros y Easter eggs.
+// La futura zona comercial de entrada se modelará como un solo predio con estacionamiento compartido para Coppel, Elektra y Soriana; OXXO quedará al otro lado de la glorieta.
+if (!MAP_SURVEY_MODE) {
 // Marcas viales: línea central punteada en avenidas y pasos peatonales
 {
   const dashes = [];
@@ -704,6 +712,7 @@ for (const [name, [x, z, ry]] of Object.entries(STREET_SIGNS)) {
     x1 + ux * t + px * (w / 2 + 1.75), z1 + uz * t + pz * (w / 2 + 1.75), ry + Math.PI / 2);
 }
 
+}
 // Bancas en los parques reales y juegos en el Parque Gladiolas
 {
   const benches = [];
@@ -835,6 +844,7 @@ const carColors = [0xb8452f, 0x33566e, 0xe8e6da, 0x8a8d90, 0x2f6f6a, 0xe0a83c, 0
   instancedBoxes(carWheels, M(0x1c1f21), false, "none");
 }
 // Tráfico ambiente en las avenidas principales
+if (!MAP_SURVEY_MODE) {
 const traffic = [];
 let trafficModelIndex=0;
 // Doce vehículos GLB optimizados (CC BY 4.0), con ruedas independientes.
@@ -876,6 +886,7 @@ for (let i = 0; i < 12; i++) {
     t: rand(), dir: i % 2 ? 1 : -1, speed: 12 + rand() * 5 });
 }
 
+}
 // Topes en calles residenciales, botes y paradas
 {
   const topes = [], bins = [];
@@ -981,6 +992,7 @@ function egg(id, name, x, z) {
   return pos;
 }
 const eggAnims = { trompo: null, pinata: null, confetti: null, confettiT: 0 };
+if (!MAP_SURVEY_MODE) {
 // Papel picado cruzando la calle en Gladiolas y junto a la Delegación
 {
   const papelColors = [0xe84a7a, 0xe8b13c, 0x3fa7c4, 0x7ac74f, 0x9b5fcf, 0xe86a3c];
@@ -1167,6 +1179,7 @@ for (const [name, [x, z]] of loteriaSpots) {
   confetti.position.set(6.5, 2.2, -3);
   scene.add(confetti);
   eggAnims.confetti = confetti;
+}
 }
 function eggDialog(id) {
   const f = state.flags;
