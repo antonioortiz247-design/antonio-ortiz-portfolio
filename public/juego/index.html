@@ -630,14 +630,81 @@ for (const [name, [x, z, ry]] of Object.entries(STREET_SIGNS)) {
   cube(swing, 0, 2.6, 0, 3.4, .12, .12, mats.dark);
   cube(swing, -.8, .75, 0, .7, .08, .4, M(0x3f7f9e));
   cube(swing, .8, .75, 0, .7, .08, .4, M(0xc44d5e));
-  // Porterías en el Deportivo CTM
-  const [dx, dz] = POIS["Deportivo CTM"];
-  const goalMat = M(0xf0f0ea);
-  for (const gz of [dz - 9, dz + 9]) {
-    cube(scene, dx - 2.4, 1.1, gz, .14, 2.2, .14, goalMat).castShadow = true;
-    cube(scene, dx + 2.4, 1.1, gz, .14, 2.2, .14, goalMat).castShadow = true;
-    cube(scene, dx, 2.2, gz, 4.9, .14, .14, goalMat);
+  // Canchas de fútbol soccer con gradas, como en la versión anterior
+  function soccerField(x, z, w, l, ry, name) {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
+    // Pasto con franjas alternadas
+    const stripes = 8;
+    for (let i = 0; i < stripes; i++) {
+      const stripe = new THREE.Mesh(new THREE.PlaneGeometry(w, l / stripes),
+        M(i % 2 ? 0x4e8a4c : 0x5d9a57));
+      stripe.rotation.x = -Math.PI / 2;
+      stripe.position.set(0, .06, -l / 2 + (i + .5) * l / stripes);
+      stripe.receiveShadow = true; g.add(stripe);
+    }
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xf4f7f2 });
+    const line = (lx, lz, sx, sz) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz), lineMat);
+      m.rotation.x = -Math.PI / 2; m.position.set(lx, .09, lz); g.add(m);
+    };
+    line(0, -l / 2 + .4, w - .8, .22); line(0, l / 2 - .4, w - .8, .22);
+    line(-w / 2 + .4, 0, .22, l - .8); line(w / 2 - .4, 0, .22, l - .8);
+    line(0, 0, w - .8, .22); // media cancha
+    const circle = new THREE.Mesh(new THREE.RingGeometry(w * .16, w * .16 + .22, 36), lineMat);
+    circle.rotation.x = -Math.PI / 2; circle.position.y = .09; g.add(circle);
+    for (const end of [-1, 1]) { // áreas chica y grande
+      line(0, end * (l / 2 - 3.4), w * .52, .2);
+      line(-w * .26, end * (l / 2 - 1.9), .2, 3.2);
+      line(w * .26, end * (l / 2 - 1.9), .2, 3.2);
+      line(0, end * (l / 2 - 1.5), w * .3, .18);
+      // Portería con red
+      const goal = new THREE.Group(); goal.position.set(0, 0, end * (l / 2 - .4)); g.add(goal);
+      for (const side of [-1, 1]) cube(goal, side * 2.6, 1.15, 0, .16, 2.3, .16, M(0xf0f0ea)).castShadow = true;
+      cube(goal, 0, 2.32, 0, 5.35, .16, .16, M(0xf0f0ea));
+      cube(goal, 0, 1.15, end * 1.1, 5.2, 2.3, .05,
+        new THREE.MeshLambertMaterial({ color: 0xe8f2ec, transparent: true, opacity: .28 }));
+      cube(goal, 0, 2.32, end * .55, 5.2, .08, 1.15,
+        new THREE.MeshLambertMaterial({ color: 0xe8f2ec, transparent: true, opacity: .28 }));
+    }
+    // Balón al centro
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(.34, 12, 9), M(0xf4f4f0));
+    ball.position.y = .4; ball.castShadow = true; g.add(ball);
+    // Gradas techadas en un costado, con asientos de colores
+    const stand = new THREE.Group(); stand.position.set(w / 2 + 3.4, 0, 0); g.add(stand);
+    const seatColors = [0xb8452f, 0xe8b13c, 0x33566e, 0x476b3a];
+    for (let row = 0; row < 4; row++) {
+      cube(stand, row * .95, .55 + row * .62, 0, .95, .5 + row * .62, l * .72, M(0xb8b0a0)).castShadow = true;
+      for (let i = 0; i < Math.floor(l * .68); i++)
+        cube(stand, row * .95, 1.05 + row * .62, -l * .34 + i * 1.02, .62, .18, .8,
+          M(seatColors[(i + row) % 4]));
+    }
+    for (const pz of [-l * .36, 0, l * .36])
+      cube(stand, 3.6, 3.1, pz, .18, 6.2, .18, mats.dark);
+    const roof = cube(stand, 1.7, 6.35, 0, 5.6, .16, l * .78, M(0x33566e));
+    roof.rotation.z = .1; roof.castShadow = true;
+    // Banca de suplentes del otro lado
+    cube(g, -w / 2 - 1.8, .5, 0, .7, .14, 6, M(0x8a6844));
+    cube(g, -w / 2 - 2.3, 1.5, 0, .1, 2.1, 6.4,
+      new THREE.MeshLambertMaterial({ color: 0x9fd4d8, transparent: true, opacity: .4 }));
+    // Reflectores en las esquinas
+    for (const [fx, fz] of [[-w/2-1.5,-l/2-1.5],[w/2+1.5,-l/2-1.5],[-w/2-1.5,l/2+1.5],[w/2+1.5,l/2+1.5]]) {
+      cube(g, fx, 3.6, fz, .16, 7.2, .16, mats.dark);
+      cube(g, fx, 7.35, fz, 1.15, .55, .22, new THREE.MeshBasicMaterial({ color: 0xfff2c4 }));
+    }
+    // Letrero del deportivo
+    const cv = document.createElement("canvas"); cv.width = 1024; cv.height = 110;
+    const cx = cv.getContext("2d");
+    cx.fillStyle = "#1d5c46"; cx.fillRect(0, 0, 1024, 110);
+    cx.fillStyle = "#f2f7f3"; cx.font = "900 58px Arial"; cx.textAlign = "center";
+    cx.fillText(name, 512, 74);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(11, 1.2),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), side: THREE.DoubleSide }));
+    sign.position.set(0, 4.6, -l / 2 - 2.6); g.add(sign);
+    for (const sx of [-4.6, 4.6]) cube(g, sx, 2.1, -l / 2 - 2.6, .16, 4.2, .16, mats.dark);
+    return g;
   }
+  soccerField(191, -139, 24, 35, 0, "DEPORTIVO CENTENARIO");
+  soccerField(POIS["Parque de Petunias"][0], POIS["Parque de Petunias"][1], 19, 29, .12, "PARQUE PETUNIAS");
 }
 // Autos estacionados junto a las banquetas
 const carColors = [0xb8452f, 0x33566e, 0xe8e6da, 0x8a8d90, 0x2f6f6a, 0xe0a83c, 0x5e4a7a, 0x22262a];
