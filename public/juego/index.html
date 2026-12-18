@@ -27,7 +27,17 @@
 #mobileButtons{position:absolute;right:16px;bottom:22px;display:flex;flex-direction:column;gap:9px;pointer-events:auto}
 #mobileButtons button{width:64px;height:54px;border-radius:14px;background:#142326dd;border:1px solid #ffffff55;color:white;font-size:10px;font-weight:900;touch-action:none}
 #mobileButtons button.main{background:#80d8bc;color:#10201d}
-@media(max-width:650px){.top{top:9px;left:9px;padding:9px 11px;min-width:0}.top b{font-size:10px}.stats{top:9px;right:9px;padding:8px 10px}.objective{top:65px;left:9px;width:calc(100vw - 150px);padding:9px 10px}.objective h3{font-size:12px}.objective p{font-size:10px}.map{right:9px;top:150px;width:96px;height:120px}.bottom{bottom:155px;max-width:90vw;white-space:normal;text-align:center}#menuButtons{top:78px;right:9px;flex-direction:column}}
+#gps{position:fixed;inset:0;z-index:8;display:none;background:#10191df5;color:#f3f0e8;padding:clamp(12px,3vw,28px);grid-template-rows:auto auto minmax(0,1fr);gap:12px}
+#gpsHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#gpsHead h2{margin:0;font-size:clamp(18px,3vw,26px);letter-spacing:.08em}
+#gpsClose{border:1px solid #ffffff44;background:#223238;color:white;border-radius:10px;padding:10px 16px}
+#gpsRoute{padding:12px 15px;border-left:4px solid #80d8bc;background:#1c2b30;border-radius:10px;min-height:64px}
+#gpsRoute b{display:block;color:#80d8bc;font-size:11px;letter-spacing:.15em;margin-bottom:4px}
+#gpsRoute span{font-size:clamp(14px,2.3vw,19px)}
+#gpsCanvas{width:100%;height:100%;min-height:0;background:#18252a;border:1px solid #ffffff35;border-radius:14px;touch-action:pan-y}
+#gpsLegend{font-size:11px;color:#aabbb5}
+#menuButtons button.gpsButton{border-color:#80d8bc;color:#a7f0d4}
+@media(max-width:650px){#gps{padding:10px;gap:9px}#gpsHead h2{font-size:17px}#gpsClose{padding:8px 12px}#gpsRoute{padding:9px 11px}#gpsCanvas{border-radius:10px}}@media(max-width:650px){.top{top:9px;left:9px;padding:9px 11px;min-width:0}.top b{font-size:10px}.stats{top:9px;right:9px;padding:8px 10px}.objective{top:65px;left:9px;width:calc(100vw - 150px);padding:9px 10px}.objective h3{font-size:12px}.objective p{font-size:10px}.map{right:9px;top:150px;width:96px;height:120px}.bottom{bottom:155px;max-width:90vw;white-space:normal;text-align:center}#menuButtons{top:78px;right:9px;flex-direction:column}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
 </head>
@@ -50,8 +60,9 @@
 <div class="objective glass"><div class="eyebrow">OBJETIVO ACTUAL</div><h3 id="goal">Encuentra a alguien que conozca a Mara</h3><p id="goalText">Sal de Hacienda Las Gladiolas y ve al taller de Lalo, junto al Elektra sobre la Av. Hacienda Las Rosas. Sigue la columna de luz.</p></div>
 <canvas class="map" id="map" width="180" height="225"></canvas>
 <div class="bottom glass" id="hint">Acércate a una persona u objeto y pulsa E para interactuar.</div>
-<div id="menuButtons"><button id="journalBtn">DIARIO [J]</button><button id="pauseBtn">PAUSA [ESC]</button></div>
+<div id="menuButtons"><button id="gpsBtn" class="gpsButton">GPS [G]</button><button id="journalBtn">DIARIO [J]</button><button id="pauseBtn">PAUSA [ESC]</button></div>
 </div>
+<div id="gps"><div id="gpsHead"><h2>GPS · HACIENDA REAL DE TULTEPEC</h2><button id="gpsClose">VOLVER AL JUEGO</button></div><div id="gpsRoute"><b>INDICACIONES</b><span id="gpsInstruction">Calculando ruta al objetivo…</span></div><canvas id="gpsCanvas"></canvas><div id="gpsLegend">Tu posición: punto blanco · Objetivo: marcador verde · Ruta: línea turquesa. Pulsa G para abrir o cerrar el GPS.</div></div>
 <div id="dialog"><div class="card"><div class="eyebrow2" id="speaker">PERSONAJE</div><h2 id="dialogTitle">Conversación</h2><p id="dialogText"></p><div class="actions" id="choices"></div></div></div>
 <div id="journal"><div class="card"><div class="eyebrow2">ARCHIVO PERSONAL</div><h2>Lo que sabes</h2><div id="journalContent"></div><button class="primary" id="closeJournal">VOLVER AL JUEGO</button></div></div>
 <div id="pause"><div class="card"><div class="eyebrow2">VALLE NORTE</div><h2>La ciudad no se mueve sin ti.</h2><p>El progreso de la historia y tus decisiones se guardan en este dispositivo.</p><button class="primary" id="resume">CONTINUAR</button><button class="secondary" id="newGame">REINICIAR HISTORIA</button></div></div>
@@ -239,15 +250,15 @@ for (const seg of STREETS) {
   roadBoxes.push({ x: (x1 + x2) / 2, y: -.02, z: (z1 + z2) / 2, sx: w, sy: .08, sz: len + w * .3, ry });
   if (w >= 5.4 && len > 9) for (const side of [-1, 1]) {
     // Banqueta en pedazos cortos validados, fuera del arroyo
-    for (let d = 4.5; d < len - 4; d += 5) {
-      const segLen = Math.min(5, len - 4 - d);
-      if (segLen < 2) continue;
+    for (let d = 2.5; d < len - 2.5; d += 1.15) {
+      const segLen = Math.min(1.15, len - 2.5 - d);
+      if (segLen < .35) continue;
       const cx = x1 + ux * (d + segLen / 2) + px * side * (w / 2 + .32);
       const cz = z1 + uz * (d + segLen / 2) + pz * side * (w / 2 + .32);
       const ex = x1 + ux * (d + segLen) + px * side * (w / 2 + .32);
       const ez = z1 + uz * (d + segLen) + pz * side * (w / 2 + .32);
       if (!clearOfRoads(cx, cz, seg) || !clearOfRoads(ex, ez, seg)) continue;
-      walkBoxes.push({ x: cx + px * side * .22, y: .055, z: cz + pz * side * .22, sx: 1.12, sy: .13, sz: segLen, ry });
+      walkBoxes.push({ x: cx + px * side * .22, y: .055, z: cz + pz * side * .22, sx: 1.12, sy: .13, sz: segLen + .08, ry });
       const curbX = x1 + ux * (d + segLen / 2) + px * side * (w / 2 + .12);
       const curbZ = z1 + uz * (d + segLen / 2) + pz * side * (w / 2 + .12);
       if (clearOfRoads(curbX, curbZ, seg)) curbBoxes.push({ x: curbX, y: .12, z: curbZ, sx: .2, sy: .24, sz: segLen, ry, color: 0xd8d4c8 });
@@ -267,6 +278,23 @@ for (const seg of STREETS) {
     }
   }
 }
+// Esquinas y rampas peatonales: conectan los tramos de banqueta en cruces reales.
+const cornerPads = [];
+const seenCorners = [];
+for (const a of STREETS) for (const b of STREETS) {
+  if (a === b) continue;
+  for (const [x,z] of [[a[0],a[1]],[a[2],a[3]]]) {
+    if (distToSegment(x,z,b) < b[4]/2 + 1.1 &&
+        Math.hypot(x-b[0],z-b[1]) < 3.5 || distToSegment(x,z,b) < b[4]/2 + 1.1 &&
+        Math.hypot(x-b[2],z-b[3]) < 3.5) {
+      if (!seenCorners.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.4)) {
+        seenCorners.push([x,z]);
+        cornerPads.push({x,y:.055,z,sx:1.45,sy:.12,sz:1.45,color:0xbdb49c});
+      }
+    }
+  }
+}
+instancedBoxes(cornerPads, M(0xffffff), true, "receive");
 instancedBoxes(roadBoxes, mats.road, false, "receive");
 instancedBoxes(walkBoxes, mats.walk, false, "receive");
 instancedBoxes(curbBoxes, M(0xffffff), true, "receive");
@@ -1638,8 +1666,10 @@ addEventListener("keydown", e => {
   if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key)) e.preventDefault();
   if (e.key.toLowerCase() === "e") interact();
   if (e.key.toLowerCase() === "j") journal();
+  if (e.key.toLowerCase() === "g" && $("hud").style.display === "block") { e.preventDefault(); toggleGps(); }
   if (e.key === "Escape") {
-    if ($("pause").style.display === "grid") $("pause").style.display = "none";
+    if ($("gps").style.display === "grid") toggleGps(false);
+    else if ($("pause").style.display === "grid") $("pause").style.display = "none";
     else pauseGame();
   }
 });
@@ -1754,6 +1784,53 @@ $("simulator").onclick = () => startSimulator();
 
 // ---------- Minimapa del fraccionamiento (norte arriba) ----------
 const mapCtx = $("map").getContext("2d");
+const gpsCanvas = $("gpsCanvas"), gpsCtx = gpsCanvas.getContext("2d");
+let gpsRoute = [], gpsLastTarget = null, gpsLastPlayer = null, gpsRefresh = 0;
+function nearestStreetNode(x,z){
+  let best=null,bd=Infinity;
+  for(const s of STREETS) for(const p of [[s[0],s[1]],[s[2],s[3]]]){
+    const d=(p[0]-x)**2+(p[1]-z)**2;
+    if(d<bd){bd=d;best=p;}
+  }
+  return best;
+}
+function calculateGpsRoute(from,to){
+  const nodes=[],edges=[];
+  const nodeFor=(x,z)=>{let i=nodes.findIndex(p=>Math.hypot(p.x-x,p.z-z)<2.2);if(i<0){i=nodes.length;nodes.push({x,z});edges.push([])}return i};
+  for(const s of STREETS){const a=nodeFor(s[0],s[1]),b=nodeFor(s[2],s[3]),w=Math.hypot(nodes[a].x-nodes[b].x,nodes[a].z-nodes[b].z);edges[a].push([b,w]);edges[b].push([a,w]);}
+  const start=nodes.reduce((best,p,i)=>Math.hypot(p.x-from.x,p.z-from.z)<Math.hypot(nodes[best].x-from.x,nodes[best].z-from.z)?i:best,0);
+  const goal=nodes.reduce((best,p,i)=>Math.hypot(p.x-to.x,p.z-to.z)<Math.hypot(nodes[best].x-to.x,nodes[best].z-to.z)?i:best,0);
+  const dist=nodes.map(()=>Infinity),prev=nodes.map(()=>-1),used=nodes.map(()=>false);dist[start]=0;
+  for(let k=0;k<nodes.length;k++){let u=-1;for(let i=0;i<nodes.length;i++)if(!used[i]&&(u<0||dist[i]<dist[u]))u=i;if(u<0||!Number.isFinite(dist[u])||u===goal)break;used[u]=true;for(const [v,w] of edges[u])if(dist[u]+w<dist[v]){dist[v]=dist[u]+w;prev[v]=u;}}
+  const ids=[];for(let at=goal;at!==-1;at=prev[at]){ids.push(at);if(at===start)break;}ids.reverse();
+  if(ids[0]!==start)return [from,to];
+  return [from,...ids.map(i=>nodes[i]),to];
+}
+function gpsDestination(){const p=objectiveTarget();return p?{x:p.x,z:p.z}:null}
+function refreshGpsRoute(force=false){
+ const dest=gpsDestination();if(!dest){gpsRoute=[];return}
+ if(!force&&gpsLastTarget&&gpsLastPlayer&&Math.hypot(dest.x-gpsLastTarget.x,dest.z-gpsLastTarget.z)<2&&Math.hypot(player.position.x-gpsLastPlayer.x,player.position.z-gpsLastPlayer.z)<9)return;
+ gpsRoute=calculateGpsRoute(player.position,dest);gpsLastTarget={...dest};gpsLastPlayer={x:player.position.x,z:player.position.z};
+}
+function resizeGpsCanvas(){const r=gpsCanvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.5);gpsCanvas.width=Math.max(1,Math.round(r.width*d));gpsCanvas.height=Math.max(1,Math.round(r.height*d));gpsCtx.setTransform(d,0,0,d,0,0);drawGps()}
+function drawGps(){
+ const r=gpsCanvas.getBoundingClientRect(),W=r.width,H=r.height;if(!W||!H)return;
+ const pad=24,scale=Math.min((W-pad*2)/(BOUNDS.maxX-BOUNDS.minX),(H-pad*2)/(BOUNDS.maxZ-BOUNDS.minZ));
+ const ox=(W-(BOUNDS.maxX-BOUNDS.minX)*scale)/2-BOUNDS.minX*scale,oz=(H-(BOUNDS.maxZ-BOUNDS.minZ)*scale)/2-BOUNDS.minZ*scale;
+ const X=x=>ox+x*scale,Z=z=>oz+z*scale;
+ gpsCtx.clearRect(0,0,W,H);gpsCtx.fillStyle="#18252a";gpsCtx.fillRect(0,0,W,H);
+ for(const park of PARKS){gpsCtx.beginPath();park.pts.forEach(([x,z],i)=>i?gpsCtx.lineTo(X(x),Z(z)):gpsCtx.moveTo(X(x),Z(z)));gpsCtx.closePath();gpsCtx.fillStyle="#315c43";gpsCtx.fill();}
+ gpsCtx.lineCap="round";for(const s of STREETS){gpsCtx.beginPath();gpsCtx.moveTo(X(s[0]),Z(s[1]));gpsCtx.lineTo(X(s[2]),Z(s[3]));gpsCtx.strokeStyle="#9aa6a2";gpsCtx.lineWidth=Math.max(1.5,s[4]*scale);gpsCtx.stroke();}
+ if(gpsRoute.length>1){gpsCtx.beginPath();gpsRoute.forEach((p,i)=>i?gpsCtx.lineTo(X(p.x),Z(p.z)):gpsCtx.moveTo(X(p.x),Z(p.z)));gpsCtx.strokeStyle="#70e2bd";gpsCtx.lineWidth=Math.max(3,4);gpsCtx.stroke();}
+ for(const [name,p] of Object.entries(POIS)){if(scale>.45){gpsCtx.fillStyle="#d6e0db";gpsCtx.font="10px Arial";gpsCtx.fillText(name.length>22?name.slice(0,20)+"…":name,X(p[0])+4,Z(p[1])-3)}}
+ const dest=gpsDestination();if(dest){gpsCtx.beginPath();gpsCtx.arc(X(dest.x),Z(dest.z),8,0,Math.PI*2);gpsCtx.fillStyle="#70e2bd";gpsCtx.fill();gpsCtx.strokeStyle="#eafff7";gpsCtx.lineWidth=2;gpsCtx.stroke();}
+ gpsCtx.save();gpsCtx.translate(X(player.position.x),Z(player.position.z));gpsCtx.rotate(yaw);gpsCtx.beginPath();gpsCtx.moveTo(0,-11);gpsCtx.lineTo(7,8);gpsCtx.lineTo(0,5);gpsCtx.lineTo(-7,8);gpsCtx.closePath();gpsCtx.fillStyle="#fff";gpsCtx.fill();gpsCtx.restore();
+ let instruction="No hay un objetivo activo.";if(dest&&gpsRoute.length>1){const next=gpsRoute[Math.min(1,gpsRoute.length-1)],dx=next.x-player.position.x,dz=next.z-player.position.z,meters=Math.round(Math.hypot(dx,dz)*2.9);let turn="Continúa por la calle";if(gpsRoute.length>2){const a=gpsRoute[1],b=gpsRoute[2],cross=(a.x-player.position.x)*(b.z-a.z)-(a.z-player.position.z)*(b.x-a.x);turn=Math.abs(cross)<2?"Continúa recto":cross>0?"Gira a la izquierda":"Gira a la derecha"}instruction=meters<8?"Has llegado al siguiente punto.":turn+" · aproximadamente "+meters+" m";}
+ $("gpsInstruction").textContent=instruction;
+}
+function toggleGps(show){const open=show??$("gps").style.display!=="grid";$("gps").style.display=open?"grid":"none";if(open){refreshGpsRoute(true);requestAnimationFrame(resizeGpsCanvas)}}
+$("gpsBtn").addEventListener("click",()=>toggleGps());$("gpsClose").addEventListener("click",()=>toggleGps(false));
+addEventListener("keydown",e=>{if(e.key.toLowerCase()==="g"&&$("hud").style.display==="block"){e.preventDefault();toggleGps()}});
 function drawMap() {
   if (inside) return;
   const W = 180, H = 225;
@@ -1842,7 +1919,7 @@ let mapTimer = 0, saveTimer = 0, minuteTimer = 0;
 function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), .04), t = clock.elapsedTime;
-  const playing = $("hud").style.display === "block" &&
+  const playing = $("hud").style.display === "block" && $("gps").style.display !== "grid" &&
     $("dialog").style.display !== "grid" && $("journal").style.display !== "grid" && $("pause").style.display !== "grid";
   if (playing) {
     if (carState.driving) {
@@ -1901,7 +1978,7 @@ function loop() {
         : n.type === "car" ? "Subir a tu auto y manejar"
         : "Examinar " + n.item.name)
       : inside ? "Explora la casa. La puerta de salida está al sur."
-      : "Sigue las calles del fraccionamiento y busca los marcadores verdes.";
+      : "Abre el GPS [G] para ver la ruta al siguiente objetivo.";
     for (const x of npcs) { x.ring.rotation.z = t * .7; const sc = 1 + Math.sin(t * 3.2) * .13; x.ring.scale.set(sc, sc, 1); }
     for (const p of props) p.ring.rotation.z = t * .7;
     // Sol y sombras centrados en el jugador
@@ -1995,7 +2072,7 @@ function loop() {
     camera.lookAt(target);
 
     mapTimer += dt; saveTimer += dt; minuteTimer += dt;
-    if (mapTimer > .12) { mapTimer = 0; drawMap(); }
+    if (mapTimer > .12) { mapTimer = 0; drawMap(); if ($("gps").style.display === "grid") { refreshGpsRoute(); drawGps(); } }
     if (minuteTimer > 2) { minuteTimer = 0; state.minutes += 1; updateClock(); }
     if (saveTimer > 5) { saveTimer = 0; save(); }
   }
@@ -2006,6 +2083,7 @@ addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  if ($("gps").style.display === "grid") requestAnimationFrame(resizeGpsCanvas);
   renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 800 ? 1.3 : 1.6));
   if ($("hud").style.display === "block") $("mobile").style.display = innerWidth < 800 ? "block" : "none";
 });
