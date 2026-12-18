@@ -173,7 +173,9 @@ function cube(parent, x, y, z, w, h, d, material) {
 let seed = 20261217;
 function rand() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
 
-// ---------- Mapa real: Hacienda Real de Tultepec ----------\n// Primera zona jugable prioritaria: Circuito Gladiolas y Parque Gladiolas.\n// La geometría se deriva del plano OSM/PDF compartido; no se inventa una cuadrícula.
+// ---------- Mapa real: Hacienda Real de Tultepec ----------
+// Primera zona jugable prioritaria: Circuito Gladiolas y Parque Gladiolas.
+// La geometría se deriva del plano OSM/PDF compartido; no se inventa una cuadrícula.
 // Geometría vial, parques, edificios y referencias de OpenStreetMap
 // (© OpenStreetMap contributors, ODbL), proyectada a escala jugable
 // (1 unidad ≈ 2.9 m, norte = -z). Origen: Parque Gladiolas.
@@ -245,7 +247,10 @@ for (const seg of STREETS) {
       const ex = x1 + ux * (d + segLen) + px * side * (w / 2 + .32);
       const ez = z1 + uz * (d + segLen) + pz * side * (w / 2 + .32);
       if (!clearOfRoads(cx, cz, seg) || !clearOfRoads(ex, ez, seg)) continue;
-      walkBoxes.push({ x: cx + px * side * .22, y: .055, z: cz + pz * side * .22, sx: 1.12, sy: .13, sz: segLen, ry });\n      const curbX = x1 + ux * (d + segLen / 2) + px * side * (w / 2 + .12);\n      const curbZ = z1 + uz * (d + segLen / 2) + pz * side * (w / 2 + .12);\n      if (clearOfRoads(curbX, curbZ, seg)) curbBoxes.push({ x: curbX, y: .12, z: curbZ, sx: .2, sy: .24, sz: segLen, ry, color: 0xd8d4c8 });
+      walkBoxes.push({ x: cx + px * side * .22, y: .055, z: cz + pz * side * .22, sx: 1.12, sy: .13, sz: segLen, ry });
+      const curbX = x1 + ux * (d + segLen / 2) + px * side * (w / 2 + .12);
+      const curbZ = z1 + uz * (d + segLen / 2) + pz * side * (w / 2 + .12);
+      if (clearOfRoads(curbX, curbZ, seg)) curbBoxes.push({ x: curbX, y: .12, z: curbZ, sx: .2, sy: .24, sz: segLen, ry, color: 0xd8d4c8 });
     }
   }
   if (w >= 9 && len > 20) { // camellón validado tramo por tramo
@@ -263,7 +268,8 @@ for (const seg of STREETS) {
   }
 }
 instancedBoxes(roadBoxes, mats.road, false, "receive");
-instancedBoxes(walkBoxes, mats.walk, false, "receive");\ninstancedBoxes(curbBoxes, M(0xffffff), true, "receive");
+instancedBoxes(walkBoxes, mats.walk, false, "receive");
+instancedBoxes(curbBoxes, M(0xffffff), true, "receive");
 instancedBoxes(medianCurbs, M(0xffffff), false, "receive");
 instancedBoxes(medianGrass, M(0x5d8455), false, "receive");
 
