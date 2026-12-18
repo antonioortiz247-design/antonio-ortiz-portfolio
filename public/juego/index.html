@@ -395,21 +395,29 @@ const roofColors = [0x9c5a44, 0x7d4f3d, 0x8a8d90, 0x6e5a4e, 0xa9714f];
 const doorColors = [0x2f6f6a, 0x8c3b2e, 0x33566e, 0x6e4a2f, 0x476b3a, 0x7a3b5e];
 const bodies = [], roofs = [], doors = [], windows = [], awnings = [], tinacos = [], fences = [], balconies = [];
 const doorPositions = []; // puertas a las que se puede entrar
+let houseModelCounter=0;
+const houseModels=[];
 function addHouse(x, z, hw, hd, h, fx, fz, opts = {}) {
+  const useGlbFacade=!opts.apartment && (houseModelCounter++ % 13 === 0);
   const ry = opts.ry ?? Math.atan2(fx, fz);
   const px = fz, pz = -fx;                       // eje lateral de la fachada
   const faceDist = opts.faceDist ?? hd / 2;      // distancia centro -> pared frontal
   const faceWidth = opts.faceWidth ?? hw;
   const color = opts.color ?? houseColors[Math.floor(rand() * houseColors.length)];
-  bodies.push({ x, y: h / 2, z, sx: hw, sy: h, sz: hd, ry, color });
-  roofs.push({ x, y: h + .12, z, sx: hw + .25, sy: .24, sz: hd + .25, ry,
-    color: opts.apartment ? 0x8a8d90 : roofColors[Math.floor(rand() * roofColors.length)] });
+  if(useGlbFacade) houseModels.push({x,z,hw,hd,h,ry,variant:houseModels.length%3});
+  else {
+    bodies.push({ x, y: h / 2, z, sx: hw, sy: h, sz: hd, ry, color });
+    roofs.push({ x, y: h + .12, z, sx: hw + .25, sy: .24, sz: hd + .25, ry,
+      color: opts.apartment ? 0x8a8d90 : roofColors[Math.floor(rand() * roofColors.length)] });
+  }
   const doorX = x + fx * (faceDist + .03), doorZ = z + fz * (faceDist + .03);
-  doors.push({ x: doorX, y: opts.apartment ? 1.1 : .95, z: doorZ,
+  if(!useGlbFacade) doors.push({ x: doorX, y: opts.apartment ? 1.1 : .95, z: doorZ,
     sx: opts.apartment ? 1.3 : .85, sy: opts.apartment ? 2.2 : 1.9, sz: .08,
     ry: Math.atan2(fx, fz), color: doorColors[Math.floor(rand() * doorColors.length)] });
   doorPositions.push({ x: doorX + fx * .8, z: doorZ + fz * .8, fx, fz, seed: bodies.length, apartment: !!opts.apartment });
-  if (opts.apartment) {
+  if (useGlbFacade) {
+    // La vivienda GLB incluye fachada propia; se conservan puertas lógicas y colisiones.
+  } else if (opts.apartment) {
     // Edificio de departamentos: retícula de ventanas, balcones y tinacos en fila
     const floors = Math.max(3, Math.round(h / 2.9));
     const cols = Math.max(2, Math.floor(faceWidth / 1.7));
@@ -508,6 +516,17 @@ instancedBoxes(awnings, M(0xffffff), true);
 instancedBoxes(windows, mats.glass, false, "none");
 instancedBoxes(fences, M(0xffffff), true);
 instancedBoxes(balconies, M(0xffffff), true);
+const houseFiles=["house_with_yard_1.glb","house_with_yard_2.glb","house_with_yard_3.glb"];
+for(const item of houseModels){
+  loadAsset(assetBase+"retro-town-buildings-low-poly-3d/main/models/"+houseFiles[item.variant]).then(gltf=>{
+    const model=gltf.scene.clone(true);
+    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    const box=new THREE.Box3().setFromObject(model), size=box.getSize(new THREE.Vector3());
+    model.scale.setScalar(Math.min(Math.max(3.2,item.h)/Math.max(size.y,.01),Math.max(4,item.hw)/Math.max(size.x,.01),Math.max(4.5,item.hd)/Math.max(size.z,.01)));
+    model.updateMatrixWorld(true);const fitted=new THREE.Box3().setFromObject(model);model.position.y-=fitted.min.y;
+    model.position.x=item.x;model.position.z=item.z;model.rotation.y=item.ry;scene.add(model);
+  }).catch(err=>console.warn("[Valle Norte] Casa GLB no disponible; se conserva el resto del escenario.",err));
+}
 { // tinacos en las azoteas
   const tin = new THREE.InstancedMesh(new THREE.CylinderGeometry(.55, .55, 1.05, 7), M(0x2b2f31), Math.max(1, tinacos.length));
   tin.castShadow = true;
