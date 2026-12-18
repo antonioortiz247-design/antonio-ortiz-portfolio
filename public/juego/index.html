@@ -854,10 +854,18 @@ const carColors = [0xb8452f, 0x33566e, 0xe8e6da, 0x8a8d90, 0x2f6f6a, 0xe0a83c, 0
 const traffic = [];
 function makeCar(color) {
   const g = new THREE.Group(); scene.add(g);
-  cube(g, 0, .52, 0, 1.75, .62, 4.1, M(color)).castShadow = true;
-  cube(g, 0, 1.05, -.25, 1.55, .55, 2.1, mats.carGlass);
-  for (const [lx, lz] of [[-.8,-1.35],[.8,-1.35],[-.8,1.35],[.8,1.35]])
-    cube(g, lx, .32, lz, .28, .64, .64, M(0x1c1f21));
+  const fallbackBody=[];
+  fallbackBody.push(cube(g,0,.52,0,1.75,.62,4.1,M(color)));
+  fallbackBody.push(cube(g,0,1.05,-.25,1.55,.55,2.1,mats.carGlass));
+  for(const [lx,lz] of [[-.8,-1.35],[.8,-1.35],[-.8,1.35],[.8,1.35]]) fallbackBody.push(cube(g,lx,.32,lz,.28,.64,.64,M(0x1c1f21)));
+  loadAsset(assetBase+"retro-town-buildings-low-poly-3d/main/models/parked_car.glb").then(gltf=>{
+    const model=gltf.scene.clone(true);
+    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    const box=new THREE.Box3().setFromObject(model), size=box.getSize(new THREE.Vector3());
+    model.scale.setScalar(Math.min(1.65/Math.max(size.y,.01),1.78/Math.max(size.x,.01),4.15/Math.max(size.z,.01)));
+    model.updateMatrixWorld(true); const fitted=new THREE.Box3().setFromObject(model); model.position.y-=fitted.min.y;
+    fallbackBody.forEach(o=>o.visible=false); g.add(model);
+  }).catch(err=>console.warn("[Valle Norte] Coche GLB no disponible; se conserva el coche base.",err));
   const lightMat = new THREE.MeshBasicMaterial({ color: 0xffe9b0 });
   for (const lx of [-.55, .55]) {
     const hl = new THREE.Mesh(new THREE.SphereGeometry(.13, 8, 6), lightMat);
@@ -2135,6 +2143,8 @@ function loop() {
       if (activePlayerAction) activePlayerAction.timeScale = speed > 9 ? clamp(speed / 3.3, .8, 2.8) : speed > .35 ? clamp(speed / 1.37, .75, 2.8) : 1;
       playerMixer.update(dt);
     }
+    for(const person of npcs) if(person.actor) person.actor.mixer.update(dt);
+    for(const ped of pedestrians) if(ped.actor) ped.actor.mixer.update(dt);
 
     const n = nearest();
     $("hint").textContent = n
