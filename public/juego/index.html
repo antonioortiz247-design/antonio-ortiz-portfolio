@@ -317,7 +317,6 @@ for (const seg of STREETS) {
 // No se colocan losetas cuadradas en los cruces: las intersecciones quedan libres y el asfalto continuo.
 // Fase 1: primero se dibuja únicamente la calzada. Banquetas, guarniciones y camellones se activarán después de validar las calles.
 const ROADWORK_PHASE = 1;
-if (ROADWORK_PHASE >= 1) instancedBoxes(roadBoxes, mats.road, false, "receive");
 if (ROADWORK_PHASE >= 2) {
   instancedBoxes(walkBoxes, mats.walk, false, "receive");
   instancedBoxes(curbBoxes, M(0xffffff), true, "receive");
