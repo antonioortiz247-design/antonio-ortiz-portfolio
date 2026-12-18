@@ -276,7 +276,7 @@ for (const seg of STREETS) {
   const [x1, z1, x2, z2, w] = seg;
   const len = Math.hypot(x2 - x1, z2 - z1), ry = Math.atan2(x2 - x1, z2 - z1);
   const ux = (x2 - x1) / len, uz = (z2 - z1) / len, px = uz, pz = -ux;
-  roadBoxes.push({ x: (x1 + x2) / 2, y: -.025, z: (z1 + z2) / 2, sx: w, sy: .10, sz: len + w * .22, ry });
+  roadBoxes.push({ x: (x1 + x2) / 2, y: .065, z: (z1 + z2) / 2, sx: w, sy: .08, sz: len + w * .22, ry });
   if (w >= 5.4 && len > 4.5) for (const side of [-1, 1]) {
     // Banqueta continua en módulos solapados ligeramente para evitar juntas visibles.
     // Se acerca a las esquinas y se recorta donde cruza otra calle.
@@ -314,11 +314,7 @@ for (const seg of STREETS) {
     }
   }
 }
-// No se colocan losetas cuadradas en los cruces: las intersecciones quedan libres y el asfalto continuo.\ninstancedBoxes(roadBoxes, mats.road, false, "receive");
-instancedBoxes(walkBoxes, mats.walk, false, "receive");
-instancedBoxes(curbBoxes, M(0xffffff), true, "receive");
-instancedBoxes(medianCurbs, M(0xffffff), false, "receive");
-instancedBoxes(medianGrass, M(0x5d8455), false, "receive");
+// No se colocan losetas cuadradas en los cruces: las intersecciones quedan libres y el asfalto continuo.\n// Fase 1: primero se dibuja únicamente la calzada. Banquetas, guarniciones y camellones se activarán después de validar las calles.\nconst ROADWORK_PHASE = 1;\nif (ROADWORK_PHASE >= 1) instancedBoxes(roadBoxes, mats.road, false, "receive");\nif (ROADWORK_PHASE >= 2) {\n  instancedBoxes(walkBoxes, mats.walk, false, "receive");\n  instancedBoxes(curbBoxes, M(0xffffff), true, "receive");\n}\nif (ROADWORK_PHASE >= 3) {\n  instancedBoxes(medianCurbs, M(0xffffff), false, "receive");\n  instancedBoxes(medianGrass, M(0x5d8455), false, "receive");\n}
 
 // Parques reales con su forma
 for (const park of PARKS) {
@@ -329,8 +325,7 @@ for (const park of PARKS) {
   mesh.rotation.x = -Math.PI / 2; mesh.position.y = .02; mesh.receiveShadow = true;
   scene.add(mesh);
 }
-
-// Casas: huellas reales de OSM + frente de calle donde no hay huella
+// Repaso final de calzada por encima de las superficies verdes: evita que los polígonos de parque tapen las calles.\nif (ROADWORK_PHASE >= 1) instancedBoxes(roadBoxes, mats.road, false, "receive");\n\n// Casas: huellas reales de OSM + frente de calle donde no hay huella
 const houseColors = [0xf0e3c8, 0xe8b48c, 0xd98f6a, 0xa9bc9b, 0x93b5bd, 0xe6cf8f, 0xdfa9a0, 0xf4efe4, 0xc4d2c0, 0xe0a878];
 const roofColors = [0x9c5a44, 0x7d4f3d, 0x8a8d90, 0x6e5a4e, 0xa9714f];
 const doorColors = [0x2f6f6a, 0x8c3b2e, 0x33566e, 0x6e4a2f, 0x476b3a, 0x7a3b5e];
