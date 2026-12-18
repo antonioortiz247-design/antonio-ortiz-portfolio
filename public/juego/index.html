@@ -871,13 +871,16 @@ const carColors = [0xb8452f, 0x33566e, 0xe8e6da, 0x8a8d90, 0x2f6f6a, 0xe0a83c, 0
 }
 // Tráfico ambiente en las avenidas principales
 const traffic = [];
+let trafficModelIndex=0;
+const trafficVehicleFiles=["parked_car.glb","parked_car_light.glb","support_pickup_truck.glb","tow_truck.glb","rally_service_truck.glb"];
 function makeCar(color) {
   const g = new THREE.Group(); scene.add(g);
   const fallbackBody=[];
   fallbackBody.push(cube(g,0,.52,0,1.75,.62,4.1,M(color)));
   fallbackBody.push(cube(g,0,1.05,-.25,1.55,.55,2.1,mats.carGlass));
   for(const [lx,lz] of [[-.8,-1.35],[.8,-1.35],[-.8,1.35],[.8,1.35]]) fallbackBody.push(cube(g,lx,.32,lz,.28,.64,.64,M(0x1c1f21)));
-  loadAsset(assetBase+"retro-town-buildings-low-poly-3d/main/models/parked_car.glb").then(gltf=>{
+  const trafficFile=trafficVehicleFiles[trafficModelIndex++%trafficVehicleFiles.length];
+  loadAsset(assetBase+"retro-town-buildings-low-poly-3d/main/models/"+trafficFile).then(gltf=>{
     const model=gltf.scene.clone(true);
     model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
     const box=new THREE.Box3().setFromObject(model), size=box.getSize(new THREE.Vector3());
