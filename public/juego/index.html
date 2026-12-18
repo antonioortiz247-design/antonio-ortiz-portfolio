@@ -218,29 +218,47 @@ const floor = new THREE.Mesh(new THREE.PlaneGeometry(760, 680), mats.grass);
 floor.rotation.x = -Math.PI / 2; floor.position.set(30, -.1, 80); floor.receiveShadow = true;
 scene.add(floor);
 
-// Calles y banquetas instanciadas
+// Calles, banquetas y camellones instanciados.
+// Cada tramo se valida contra TODAS las demás vialidades: si un pedazo de
+// banqueta o camellón caería sobre otro arroyo (crucero, curva o calle
+// paralela), ese pedazo simplemente no se dibuja.
 const roadBoxes = [], walkBoxes = [], medianCurbs = [], medianGrass = [], medianTreePos = [];
-for (const [x1, z1, x2, z2, w] of STREETS) {
-  const len = Math.hypot(x2 - x1, z2 - z1), ry = Math.atan2(x2 - x1, z2 - z1);
-  roadBoxes.push({ x: (x1 + x2) / 2, y: -.02, z: (z1 + z2) / 2, sx: w, sy: .08, sz: len + w * .55, ry });
-  if (w >= 5.4 && len > 7) for (const side of [-1, 1]) {
-    // Banqueta sobre la guarnición, fuera del arroyo, recortada antes del crucero
-    const ox = Math.cos(ry) * side * (w / 2 + .34), oz = -Math.sin(ry) * side * (w / 2 + .34);
-    walkBoxes.push({ x: (x1 + x2) / 2 + ox, y: .05, z: (z1 + z2) / 2 + oz, sx: .68, sy: .12, sz: len - 5.5, ry });
+function clearOfRoads(x, z, own) {
+  for (const o of STREETS) {
+    if (o === own) continue;
+    if (distToSegment(x, z, o) < o[4] / 2 + .18) return false;
   }
-  if (w >= 9 && len > 17) { // camellón como debe ser: guarnición, pasto y nariz en cada extremo
-    const ux = (x2 - x1) / len, uz = (z2 - z1) / len, inset = 5.5;
-    const mx1 = x1 + ux * inset, mz1 = z1 + uz * inset;
-    const mx2 = x2 - ux * inset, mz2 = z2 - uz * inset;
-    medianCurbs.push({ x: (mx1 + mx2) / 2, y: .09, z: (mz1 + mz2) / 2, sx: 2.05, sy: .2, sz: len - inset * 2, ry });
-    medianGrass.push({ x: (mx1 + mx2) / 2, y: .21, z: (mz1 + mz2) / 2, sx: 1.65, sy: .16, sz: len - inset * 2 - .4, ry });
-    for (const [nx, nz] of [[mx1, mz1], [mx2, mz2]])
-      medianCurbs.push({ x: nx, y: .12, z: nz, sx: 2.05, sy: .26, sz: .5, ry, color: 0xe8c85a });
-    const steps = Math.floor((len - inset * 2) / 16);
-    for (let i = 0; i < steps; i++) {
-      const d = inset + 6 + i * 16;
-      if (d > len - inset - 4) break;
-      medianTreePos.push([x1 + ux * d, z1 + uz * d]);
+  return true;
+}
+for (const seg of STREETS) {
+  const [x1, z1, x2, z2, w] = seg;
+  const len = Math.hypot(x2 - x1, z2 - z1), ry = Math.atan2(x2 - x1, z2 - z1);
+  const ux = (x2 - x1) / len, uz = (z2 - z1) / len, px = uz, pz = -ux;
+  roadBoxes.push({ x: (x1 + x2) / 2, y: -.02, z: (z1 + z2) / 2, sx: w, sy: .08, sz: len + w * .3, ry });
+  if (w >= 5.4 && len > 9) for (const side of [-1, 1]) {
+    // Banqueta en pedazos cortos validados, fuera del arroyo
+    for (let d = 4.5; d < len - 4; d += 5) {
+      const segLen = Math.min(5, len - 4 - d);
+      if (segLen < 2) continue;
+      const cx = x1 + ux * (d + segLen / 2) + px * side * (w / 2 + .32);
+      const cz = z1 + uz * (d + segLen / 2) + pz * side * (w / 2 + .32);
+      const ex = x1 + ux * (d + segLen) + px * side * (w / 2 + .32);
+      const ez = z1 + uz * (d + segLen) + pz * side * (w / 2 + .32);
+      if (!clearOfRoads(cx, cz, seg) || !clearOfRoads(ex, ez, seg)) continue;
+      walkBoxes.push({ x: cx, y: .05, z: cz, sx: .62, sy: .12, sz: segLen, ry });
+    }
+  }
+  if (w >= 9 && len > 20) { // camellón validado tramo por tramo
+    let lastTree = -99;
+    for (let d = 6; d < len - 6; d += 5) {
+      const segLen = Math.min(5, len - 6 - d);
+      if (segLen < 2) continue;
+      const cx = x1 + ux * (d + segLen / 2), cz = z1 + uz * (d + segLen / 2);
+      const ex = x1 + ux * (d + segLen), ez = z1 + uz * (d + segLen);
+      if (!clearOfRoads(cx, cz, seg) || !clearOfRoads(ex, ez, seg)) continue;
+      medianCurbs.push({ x: cx, y: .09, z: cz, sx: 2.05, sy: .2, sz: segLen, ry, color: 0x9aa0a0 });
+      medianGrass.push({ x: cx, y: .21, z: cz, sx: 1.65, sy: .16, sz: segLen - .15, ry });
+      if (d - lastTree >= 16) { medianTreePos.push([cx, cz]); lastTree = d; }
     }
   }
 }
@@ -335,6 +353,9 @@ for (const [x, z, w, d, ry, h, type] of REAL_BUILDINGS) {
   faces.sort((a, b) => (b.n[0] * streetDir[0] + b.n[1] * streetDir[1]) -
                        (a.n[0] * streetDir[0] + a.n[1] * streetDir[1]));
   const face = faces[0];
+  if (realCenters.some(([hx, hz]) => Math.hypot(hx - x, hz - z) < 5.2)) continue;
+  if (Object.values(POIS).some(([qx, qz]) => Math.hypot(qx - x, qz - z) < 10.5)) continue;
+  if (Object.values(STORY).some(v => Math.hypot(v[0] - x, v[1] - z) < 9)) continue;
   const apartment = type === 1;
   addHouse(x, z, Math.max(w, 1.8), Math.max(d, 2.4),
     apartment ? 9.5 + rand() * 3.5 : h,
@@ -358,8 +379,10 @@ for (const seg of STREETS) {
       const x = x1 + ux * dAlong + px * side * off + (rand() - .5) * .4;
       const z = z1 + uz * dAlong + pz * side * off + (rand() - .5) * .4;
       if (inPark(x, z)) continue;
-      if (storyPts.some(([qx, qz]) => Math.hypot(qx - x, qz - z) < 7)) continue;
-      if (houseCenters.some(([hx, hz]) => Math.hypot(hx - x, hz - z) < 4.4)) continue;
+      if (storyPts.some(([qx, qz]) => Math.hypot(qx - x, qz - z) < 10)) continue;
+      if (Object.values(POIS).some(([qx, qz]) => Math.hypot(qx - x, qz - z) < 12)) continue;
+      if (Math.hypot(24 - x, 14 - z) < 13) continue; // oficina Quálitas
+      if (houseCenters.some(([hx, hz]) => Math.hypot(hx - x, hz - z) < 6.4)) continue;
       if (STREETS.some(o => o !== seg && distToSegment(x, z, o) < o[4] / 2 + 2)) continue;
       houseCenters.push([x, z]);
       addHouse(x, z, 4.3 + rand() * .8, 5 + rand() * 1.2, 3.6 + rand() * 1.7, -px * side, -pz * side, { fence: true });
@@ -728,7 +751,7 @@ const lampBulbMat = new THREE.MeshBasicMaterial({ color: 0x8a9296 });
 const lampPoolMat = new THREE.MeshBasicMaterial({ color: 0xffc978, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
 {
   const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(.17, 8, 6), lampBulbMat, Math.max(1, lampPos.length));
-  const pools = new THREE.InstancedMesh(new THREE.CircleGeometry(4.6, 20), lampPoolMat, Math.max(1, lampPos.length));
+  const pools = new THREE.InstancedMesh(new THREE.CircleGeometry(3.6, 20), lampPoolMat, Math.max(1, lampPos.length));
   lampPos.forEach(([x, z], i) => {
     dummy.position.set(x, 4.18, z); dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1);
     dummy.updateMatrix(); bulbs.setMatrixAt(i, dummy.matrix);
@@ -1626,7 +1649,7 @@ function updateEnvironment() {
   sun.intensity = 2.6 - t * 2.05;
   hemi.intensity = 1.55 - t * .75;
   starMat.opacity = t * .9;
-  lampPoolMat.opacity = t * .5;
+  lampPoolMat.opacity = t * .3;
   lampBulbMat.color.lerpColors(new THREE.Color(0x8a9296), new THREE.Color(0xffd9a0), t);
   mats.glass.emissive.setRGB(t * .85, t * .55, t * .22);
   for (const c of clouds) c.material.opacity = .5 - t * .32;
