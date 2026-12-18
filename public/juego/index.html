@@ -469,7 +469,10 @@ for (const seg of STREETS) {
     }
   }
 }
-// Fase de obra vial: se ocultan temporalmente viviendas y comercios para revisar el trazado.\nconst ROADWORK_MODE = true;\nif (!ROADWORK_MODE) {\ninstancedBoxes(bodies, M(0xffffff), true);
+// Fase de obra vial: se ocultan temporalmente viviendas y comercios para revisar el trazado.
+const ROADWORK_MODE = true;
+if (!ROADWORK_MODE) {
+instancedBoxes(bodies, M(0xffffff), true);
 instancedBoxes(roofs, mats.roof, true);
 instancedBoxes(doors, mats.door, true, "none");
 instancedBoxes(awnings, M(0xffffff), true);
@@ -502,7 +505,10 @@ for(const item of houseModels){
   tin.count = tinacos.length; tin.instanceMatrix.needsUpdate = true; scene.add(tin);
 }
 
-}\nif (ROADWORK_MODE) { buildingBoxes.length = 0; doorPositions.length = 0; }\n\n// Letreros de referencias reales y lugares de la historia
+}
+if (ROADWORK_MODE) { buildingBoxes.length = 0; doorPositions.length = 0; }
+
+// Letreros de referencias reales y lugares de la historia
 const landmarkBodies = [], landmarkRoofs = [];
 function landmark(name, x, z, w, d, h, color, signRy = 0, body = true, signBg = "#18302ddd", signFg = "#f0f5ee") {
   if (body) {
