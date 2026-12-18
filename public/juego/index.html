@@ -82,8 +82,33 @@
 <script type="module">
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 const $ = id => document.getElementById(id);
 const clamp = THREE.MathUtils.clamp;
+const assetLoader=new GLTFLoader(), assetCache=new Map();
+const assetBase="https://raw.githubusercontent.com/kayquer/";
+function loadAsset(url){
+  if(!assetCache.has(url)) assetCache.set(url,new Promise((resolve,reject)=>assetLoader.load(url,resolve,undefined,reject)));
+  return assetCache.get(url);
+}
+function makeAnimatedActor(gltf,height=1.72){
+  const model=cloneSkinned(gltf.scene);
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  const box=new THREE.Box3().setFromObject(model), size=box.getSize(new THREE.Vector3());
+  model.scale.setScalar(height/Math.max(size.y,.01)); model.updateMatrixWorld(true);
+  const fitted=new THREE.Box3().setFromObject(model); model.position.y-=fitted.min.y;
+  const mixer=new THREE.AnimationMixer(model), actions={};
+  for(const clip of gltf.animations||[]){
+    const n=clip.name.toLowerCase();
+    if(n.includes("idle")||n.includes("parado"))actions.idle=mixer.clipAction(clip);
+    else if(n.includes("walk")||n.includes("andar"))actions.walk=mixer.clipAction(clip);
+    else if(n.includes("run")||n.includes("correr"))actions.run=mixer.clipAction(clip);
+  }
+  if(!actions.idle&&gltf.animations?.[0])actions.idle=mixer.clipAction(gltf.animations[0]);
+  if(actions.idle)actions.idle.play();
+  return {model,mixer,actions,active:actions.idle||null};
+}
+
 
 let qualicocheRenderer=null, qualicocheScene=null, qualicocheCamera=null, qualicocheVehicle=null, qualicocheFrame=0;
 function showQualicocheReveal(){
@@ -106,7 +131,7 @@ function showQualicocheReveal(){
     const status=document.createElement("div"); status.textContent="Cargando Qualicoche 3D…";
     status.style.cssText="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:10px;background:#101b20cc;color:white;font:600 13px Inter,system-ui,sans-serif";
     overlay.querySelector(".qr-panel").appendChild(status);
-    const gltfLoader=new THREE.GLTFLoader();
+    const gltfLoader=new GLTFLoader();
     gltfLoader.load("https://raw.githubusercontent.com/antonioortiz247-design/QualitasTultitlan-/main/public/models/qualitas-prius.glb",gltf=>{
       const model=gltf.scene; model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
       const box=new THREE.Box3().setFromObject(model), size=box.getSize(new THREE.Vector3());
@@ -897,8 +922,16 @@ const pedestrians = [];
     if (rand() < .45) cube(g, .42, .85, 0, .3, .42, .18, M(0xe8e2d2)); // bolsa del mandado
     pedestrians.push({ g, seg, t: rand(), dir: rand() < .5 ? 1 : -1,
       speed: 2.6 + rand() * 1.6, phase: rand() * 7, legL, legR,
-      side: rand() < .5 ? 1 : -1 });
+      side: rand() < .5 ? 1 : -1, placeholder:g.children.slice(), actor:null });
   }
+}
+const pedestrianLooks=["crowd_spectator_man_blue_tshirt.glb","crowd_driver_woman_green_racing_suit.glb","crowd_marshal_man_orange_vest.glb"];
+for(let i=0;i<pedestrians.length;i++){
+  const ped=pedestrians[i], file=pedestrianLooks[i%pedestrianLooks.length];
+  loadAsset(assetBase+"low-poly-characters-rigged-animated/main/models/"+file).then(gltf=>{
+    const actor=makeAnimatedActor(gltf,1.66);
+    ped.placeholder.forEach(o=>o.visible=false); ped.g.add(actor.model); ped.actor=actor;
+  }).catch(err=>console.warn("[Valle Norte] Peatón GLB no disponible; se conserva el modelo base.",err));
 }
 // Farolas que se encienden al anochecer
 const lampBulbMat = new THREE.MeshBasicMaterial({ color: 0x8a9296 });
@@ -1434,7 +1467,7 @@ function npc(id, name, x, z, color, kind) {
   ring.rotation.x = Math.PI / 2; ring.position.y = .08; g.add(ring);
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(.34, .5, 3.4, 12, 1, true), beaconMat);
   beam.position.y = 1.9; g.add(beam);
-  return { id, name, group: g, kind, ring };
+  return { id, name, group: g, kind, ring, placeholder: g.children.slice(0, -2), actor: null };
 }
 const npcs = [
   npc("lalo", "Lalo, mecánico", STORY.lalo[0], STORY.lalo[1], 0x9b684c, "lalo"),
@@ -1444,6 +1477,15 @@ const npcs = [
   npc("chico", "Un chico de la terminal", STORY.chico[0], STORY.chico[1], 0x718a65, "chico"),
   npc("agente", "Agente Quálitas", QUALITAS.x - 4, QUALITAS.z + 7, 0x941b80, "agente")
 ];
+const storyLooks={lalo:"crowd_mechanic_man_navy_overalls.glb",lupita:"co_driver_fiona.glb",rios:"crowd_marshal_man_red_vest.glb",ines:"co_driver_ines.glb",chico:"crowd_spectator_man_blue_tshirt.glb",agente:"crowd_marshal_man_orange_vest.glb"};
+for(const person of npcs){
+  loadAsset(assetBase+"low-poly-characters-rigged-animated/main/models/"+storyLooks[person.kind]).then(gltf=>{
+    const actor=makeAnimatedActor(gltf);
+    person.placeholder.forEach(o=>o.visible=false);
+    person.group.add(actor.model); person.actor=actor;
+  }).catch(err=>console.warn("[Valle Norte] NPC GLB no disponible; se conserva el personaje base.",person.kind,err));
+}
+
 const props = [
   { id: "phone", name: "Teléfono público", pos: new THREE.Vector3(STORY.phone[0], 0, STORY.phone[1]), done: false },
   { id: "note", name: "Papel bajo la banca", pos: new THREE.Vector3(STORY.note[0], 0, STORY.note[1]), done: false },
