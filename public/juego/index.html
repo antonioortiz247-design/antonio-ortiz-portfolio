@@ -55,6 +55,7 @@
 <button class="secondary" id="simulator" style="border-color:#941b80;color:#f3c6e8">SIMULADOR: ¿QUÉ HACER SI CHOCAS?</button>
 <p class="muted">WASD / flechas: moverte y manejar · MOUSE: mover cámara (mantén clic y arrastra) · SHIFT: correr · E: interactuar / subir y bajar del auto · J: diario · ESC: pausa</p>
 <p class="muted">Mapa de Hacienda Real de Tultepec © OpenStreetMap contributors</p>
+<p class="muted">Vehículos 3D: vinish.dev, CC BY 4.0. Viviendas y comercios: kit-cidade-lowpoly, CC0.</p>
 </div></div>
 <div id="hud">
 <div class="top glass"><b>VALLE NORTE</b><small id="clock">DÍA 1 · 18:42</small></div>
@@ -348,13 +349,15 @@ const doorPositions = []; // puertas a las que se puede entrar
 let houseModelCounter=0;
 const houseModels=[];
 function addHouse(x, z, hw, hd, h, fx, fz, opts = {}) {
-  const useGlbFacade=!opts.apartment && (houseModelCounter++ % 13 === 0);
+  const modelSlot=houseModelCounter++;
+  const useShop=!opts.apartment && modelSlot%31===0;
+  const useGlbFacade=!opts.apartment && (modelSlot%9===0 || useShop);
   const ry = opts.ry ?? Math.atan2(fx, fz);
   const px = fz, pz = -fx;                       // eje lateral de la fachada
   const faceDist = opts.faceDist ?? hd / 2;      // distancia centro -> pared frontal
   const faceWidth = opts.faceWidth ?? hw;
   const color = opts.color ?? houseColors[Math.floor(rand() * houseColors.length)];
-  if(useGlbFacade) houseModels.push({x,z,hw,hd,h,ry,variant:houseModels.length%3});
+  if(useGlbFacade) houseModels.push({x,z,hw,hd,h,ry,kind:useShop?"shop":"house",variant:useShop?houseModels.filter(v=>v.kind==="shop").length%4:houseModels.filter(v=>v.kind==="house").length%5});
   else {
     bodies.push({ x, y: h / 2, z, sx: hw, sy: h, sz: hd, ry, color });
     roofs.push({ x, y: h + .12, z, sx: hw + .25, sy: .24, sz: hd + .25, ry,
@@ -466,16 +469,24 @@ instancedBoxes(awnings, M(0xffffff), true);
 instancedBoxes(windows, mats.glass, false, "none");
 instancedBoxes(fences, M(0xffffff), true);
 instancedBoxes(balconies, M(0xffffff), true);
-const houseFiles=["house_with_yard_1.glb","house_with_yard_2.glb","house_with_yard_3.glb"];
+// Viviendas y comercios CC0 de kit-cidade-lowpoly: modelos de 1×1 lote.
+const buildingModelFiles={
+  house:["residencial/casa_simples.glb","residencial/casa_media.glb","residencial/casa_sobrado.glb","residencial/casa_simples_b.glb","residencial/casa_medio_alta.glb"],
+  shop:["comercial/loja_simples.glb","comercial/loja_esquina.glb","comercial/mercado.glb","comercial/restaurante.glb"]
+};
 for(const item of houseModels){
-  loadAsset(assetBase+"retro-town-buildings-low-poly-3d/main/models/"+houseFiles[item.variant]).then(gltf=>{
+  const category=item.kind==="shop"?"shop":"house";
+  const file=buildingModelFiles[category][item.variant];
+  const url="https://raw.githubusercontent.com/kayquer/kit-cidade-lowpoly/main/models/"+file;
+  loadAsset(url).then(gltf=>{
     const model=gltf.scene.clone(true);
     model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
     const box=new THREE.Box3().setFromObject(model), size=box.getSize(new THREE.Vector3());
-    model.scale.setScalar(Math.min(Math.max(3.2,item.h)/Math.max(size.y,.01),Math.max(4,item.hw)/Math.max(size.x,.01),Math.max(4.5,item.hd)/Math.max(size.z,.01)));
+    const targetW=Math.max(3.4,item.hw), targetD=Math.max(3.8,item.hd), targetH=Math.max(3.2,item.h);
+    model.scale.setScalar(Math.min(targetW/Math.max(size.x,.01),targetH/Math.max(size.y,.01),targetD/Math.max(size.z,.01)));
     model.updateMatrixWorld(true);const fitted=new THREE.Box3().setFromObject(model);model.position.y-=fitted.min.y;
     model.position.x=item.x;model.position.z=item.z;model.rotation.y=item.ry;scene.add(model);
-  }).catch(err=>console.warn("[Valle Norte] Casa GLB no disponible; se conserva el resto del escenario.",err));
+  }).catch(err=>console.warn("[Valle Norte] Edificio GLB no disponible; se conserva la fachada anterior.",file,err));
 }
 { // tinacos en las azoteas
   const tin = new THREE.InstancedMesh(new THREE.CylinderGeometry(.55, .55, 1.05, 7), M(0x2b2f31), Math.max(1, tinacos.length));
@@ -822,7 +833,13 @@ const carColors = [0xb8452f, 0x33566e, 0xe8e6da, 0x8a8d90, 0x2f6f6a, 0xe0a83c, 0
 // Tráfico ambiente en las avenidas principales
 const traffic = [];
 let trafficModelIndex=0;
-const trafficVehicleFiles=["parked_car.glb","parked_car_light.glb","support_pickup_truck.glb","tow_truck.glb","rally_service_truck.glb"];
+// Doce vehículos GLB optimizados (CC BY 4.0), con ruedas independientes.
+const trafficVehicleFiles=[
+  "race-car-01.glb","sports-car-01.glb","sedan-01.glb","taxi-01.glb",
+  "police-car-01.glb","hatchback-01.glb","rally-car-01.glb","suv-01.glb",
+  "pickup-truck-01.glb","delivery-van-01.glb","box-truck-01.glb","city-bus-01.glb"
+];
+const trafficVehicleBase="https://models.vinish.dev/low-poly-cars/";
 function makeCar(color) {
   const g = new THREE.Group(); scene.add(g);
   const fallbackBody=[];
@@ -830,14 +847,15 @@ function makeCar(color) {
   fallbackBody.push(cube(g,0,1.05,-.25,1.55,.55,2.1,mats.carGlass));
   for(const [lx,lz] of [[-.8,-1.35],[.8,-1.35],[-.8,1.35],[.8,1.35]]) fallbackBody.push(cube(g,lx,.32,lz,.28,.64,.64,M(0x1c1f21)));
   const trafficFile=trafficVehicleFiles[trafficModelIndex++%trafficVehicleFiles.length];
-  loadAsset(assetBase+"retro-town-buildings-low-poly-3d/main/models/"+trafficFile).then(gltf=>{
+  loadAsset(trafficVehicleBase+trafficFile).then(gltf=>{
     const model=gltf.scene.clone(true);
     model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
     const box=new THREE.Box3().setFromObject(model), size=box.getSize(new THREE.Vector3());
-    model.scale.setScalar(Math.min(1.65/Math.max(size.y,.01),1.78/Math.max(size.x,.01),4.15/Math.max(size.z,.01)));
+    model.scale.setScalar(Math.min(1.9/Math.max(size.x,.01),2.7/Math.max(size.y,.01),7.4/Math.max(size.z,.01)));
     model.updateMatrixWorld(true); const fitted=new THREE.Box3().setFromObject(model); model.position.y-=fitted.min.y;
     fallbackBody.forEach(o=>o.visible=false); g.add(model);
-  }).catch(err=>console.warn("[Valle Norte] Coche GLB no disponible; se conserva el coche base.",err));
+    g.userData.rollingWheels=["Wheel_FL","Wheel_FR","Wheel_RL","Wheel_RR"].map(n=>model.getObjectByName(n)).filter(Boolean);
+  }).catch(err=>console.warn("[Valle Norte] Vehículo GLB no disponible; se conserva el coche base.",trafficFile,err));
   const lightMat = new THREE.MeshBasicMaterial({ color: 0xffe9b0 });
   for (const lx of [-.55, .55]) {
     const hl = new THREE.Mesh(new THREE.SphereGeometry(.13, 8, 6), lightMat);
@@ -847,7 +865,7 @@ function makeCar(color) {
   }
   return g;
 }
-for (let i = 0; i < 7; i++) {
+for (let i = 0; i < 12; i++) {
   const path = TRAFFIC_PATHS[i % TRAFFIC_PATHS.length];
   const g = makeCar(carColors[Math.floor(rand() * carColors.length)]);
   traffic.push({ g, path, seg: Math.floor(rand() * (path.length - 1)),
@@ -2172,6 +2190,7 @@ function loop() {
         p0[0] + ux * car.t + (uz / ul) * lane, 0,
         p0[1] + uz * car.t - (ux / ul) * lane);
       car.g.rotation.y = Math.atan2(ux * car.dir, uz * car.dir);
+      if(car.g.userData.rollingWheels) for(const wheel of car.g.userData.rollingWheels) wheel.rotation.x += car.speed*dt/.38;
     }
     for (const c of clouds) { c.position.x += dt * 1.1; if (c.position.x > 420) c.position.x = -420; }
     if (eggAnims.trompo) eggAnims.trompo.rotation.y += dt * .9;
