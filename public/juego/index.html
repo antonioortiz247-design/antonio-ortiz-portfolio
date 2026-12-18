@@ -39,7 +39,7 @@
 #menuButtons button.gpsButton{border-color:#80d8bc;color:#a7f0d4}
 @media(max-width:650px){#gps{padding:10px;gap:9px}#gpsHead h2{font-size:17px}#gpsClose{padding:8px 12px}#gpsRoute{padding:9px 11px}#gpsCanvas{border-radius:10px}}@media(max-width:650px){.top{top:9px;left:9px;padding:9px 11px;min-width:0}.top b{font-size:10px}.stats{top:9px;right:9px;padding:8px 10px}.objective{top:65px;left:9px;width:calc(100vw - 150px);padding:9px 10px}.objective h3{font-size:12px}.objective p{font-size:10px}.map{right:9px;top:150px;width:96px;height:120px}.bottom{bottom:155px;max-width:90vw;white-space:normal;text-align:center}#menuButtons{top:78px;right:9px;flex-direction:column}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div id="world"></div>
@@ -69,6 +69,7 @@
 <div id="mobile"><div id="stick"><div id="nub"></div></div><div id="mobileButtons"><button id="runBtn">CORRER</button><button id="useBtn" class="main">USAR / HABLAR</button></div></div>
 <script type="module">
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 const $ = id => document.getElementById(id);
 const clamp = THREE.MathUtils.clamp;
 
@@ -1327,6 +1328,39 @@ hair.position.y = 1.82; player.add(hair);
 const legs = [cube(player, -.18, .4, 0, .2, .75, .24, mats.pants), cube(player, .18, .4, 0, .2, .75, .24, mats.pants)];
 const arms = [cube(player, -.43, 1.15, 0, .18, .65, .18, mats.skin), cube(player, .43, 1.15, 0, .18, .65, .18, mats.skin)];
 legs.concat(arms).forEach(o => { o.geometry = unitBox; });
+// Personaje GLB CC0: modelo ligero con esqueleto y clips idle/walk/run.
+// Fuente: Kayque Rotondo, low-poly-characters-rigged-animated (CC0 1.0).
+let playerMixer = null, playerActions = {}, activePlayerAction = null;
+const playerPlaceholder = player.children.slice();
+const playerLoader = new GLTFLoader();
+playerLoader.load(
+  "https://raw.githubusercontent.com/kayquer/low-poly-characters-rigged-animated/main/models/crowd_spectator_man_blue_tshirt.glb",
+  gltf => {
+    const model = gltf.scene;
+    model.traverse(o => {
+      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+    });
+    const bounds = new THREE.Box3().setFromObject(model);
+    const modelHeight = Math.max(.01, bounds.max.y - bounds.min.y);
+    const scale = 1.72 / modelHeight;
+    model.scale.setScalar(scale);
+    model.position.y = -bounds.min.y * scale;
+    playerPlaceholder.forEach(o => { o.visible = false; });
+    player.add(model);
+    playerMixer = new THREE.AnimationMixer(model);
+    for (const clip of gltf.animations) {
+      const n = clip.name.toLowerCase();
+      if (n.includes("parado") || n.includes("idle")) playerActions.idle = playerMixer.clipAction(clip);
+      else if (n.includes("andar") || n.includes("walk")) playerActions.walk = playerMixer.clipAction(clip);
+      else if (n.includes("correr") || n.includes("run")) playerActions.run = playerMixer.clipAction(clip);
+    }
+    if (!playerActions.idle && gltf.animations[0]) playerActions.idle = playerMixer.clipAction(gltf.animations[0]);
+    if (playerActions.idle) { activePlayerAction = playerActions.idle; activePlayerAction.play(); }
+    console.info("[Valle Norte] Personaje animado cargado; animaciones:", Object.keys(playerActions));
+  },
+  undefined,
+  error => console.warn("[Valle Norte] No se pudo cargar el personaje GLB; se conserva el personaje integrado.", error)
+);
 
 function npc(id, name, x, z, color, kind) {
   const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
@@ -1994,6 +2028,19 @@ function loop() {
       for (const limb of legs.concat(arms)) limb.rotation.x = THREE.MathUtils.damp(limb.rotation.x, 0, 10, dt);
     }
     player.rotation.y = yaw;
+    if (playerMixer) {
+      const speed = carState.driving ? 0 : Math.sqrt(moveVelocity.lengthSq());
+      const nextAction = speed > 9 ? (playerActions.run || playerActions.walk || playerActions.idle)
+        : speed > .35 ? (playerActions.walk || playerActions.idle)
+        : playerActions.idle;
+      if (nextAction && nextAction !== activePlayerAction) {
+        nextAction.reset().fadeIn(.18).play();
+        if (activePlayerAction) activePlayerAction.fadeOut(.18);
+        activePlayerAction = nextAction;
+      }
+      if (activePlayerAction) activePlayerAction.timeScale = speed > 9 ? clamp(speed / 3.3, .8, 2.8) : speed > .35 ? clamp(speed / 1.37, .75, 2.8) : 1;
+      playerMixer.update(dt);
+    }
 
     const n = nearest();
     $("hint").textContent = n
