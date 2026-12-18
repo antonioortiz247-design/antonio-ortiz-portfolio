@@ -1529,6 +1529,7 @@ const props = [
 ];
 for (const p of props) {
   const g = new THREE.Group(); g.position.copy(p.pos); scene.add(g);
+  if (MAP_SURVEY_MODE && p.id === "car") g.visible = false;
   if (p.id === "car") {
     cube(g, 0, .55, 0, 1.8, .7, 4.2, M(0x59696a));
     cube(g, 0, 1.15, -.3, 1.6, .6, 2, mats.glass);
