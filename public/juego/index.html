@@ -1646,6 +1646,7 @@ function interact() {
   if (carState.driving) {
     carState.driving = false; carState.speed = 0; player.visible = true;
     player.position.set(playerCar.position.x + 2.4, 0, playerCar.position.z);
+    moveVelocity.set(0,0);
     return;
   }
   const n = nearest();
@@ -1767,6 +1768,7 @@ function begin(restore) {
   state.started = true;
   const p = restore && state.pos ? state.pos : SPAWN;
   player.position.set(p.x, 0, p.z);
+  moveVelocity.set(0,0);
   yaw = p.yaw ?? SPAWN.yaw; camYaw = p.camYaw ?? SPAWN.camYaw;
   cameraReady = false;
   $("start").style.display = "none";
@@ -1902,6 +1904,11 @@ function moveWithSlide(dx, dz) {
 }
 const clock = new THREE.Clock();
 const target = new THREE.Vector3(), camPos = new THREE.Vector3(), camRay = new THREE.Vector3();
+// Locomoción con inercia y tracción inspirada en plataformas 3D clásicas:
+// aceleración gradual, frenado por fricción y control aéreo no aplicable al modo coche.
+const moveVelocity = new THREE.Vector2(0,0);
+const moveWish = new THREE.Vector2(0,0);
+const WALK_MAX = 8.2, RUN_MAX = 13.4, GROUND_ACCEL = 34, GROUND_BRAKE = 25;
 function cameraClearance(origin, desired) {
   camRay.subVectors(desired, origin);
   const length = camRay.length(); camRay.normalize();
@@ -1946,6 +1953,7 @@ function loop() {
       }
       playerCar.rotation.y = carState.ry;
       player.position.copy(playerCar.position);
+      moveVelocity.set(0,0);
       yaw = carState.ry;
       camYaw = dampAngle(camYaw, carState.ry, 2.6, dt);
       $("hint").textContent = "Manejando a " + Math.round(Math.abs(carState.speed) * 3.2) + " km/h · W/S acelerar y frenar · A/D girar · E bajar";
@@ -1957,15 +1965,32 @@ function loop() {
       const forward = forwardInput / inputLen, strafe = strafeInput / inputLen;
       const dx = Math.sin(camYaw) * forward - Math.cos(camYaw) * strafe;
       const dz = Math.cos(camYaw) * forward + Math.sin(camYaw) * strafe;
-      const pace = (keys.shift || running) ? 16.5 : 9.5;
-      moveWithSlide(dx * pace * dt, dz * pace * dt);
-      yaw = dampAngle(yaw, Math.atan2(dx, dz), 12, dt);
-      walkTime += dt * 11;
-      legs[0].rotation.x = Math.sin(walkTime) * .65;
-      legs[1].rotation.x = -Math.sin(walkTime) * .65;
+      const maxSpeed = (keys.shift || running) ? RUN_MAX : WALK_MAX;
+      moveWish.set(dx * maxSpeed, dz * maxSpeed);
+      // Aceleración gradual; reduce la tracción al cambiar bruscamente de dirección.
+      const reversing = moveVelocity.lengthSq() > 1 && moveVelocity.dot(moveWish) < 0;
+      moveVelocity.x = THREE.MathUtils.damp(moveVelocity.x, moveWish.x, reversing ? 9 : GROUND_ACCEL, dt);
+      moveVelocity.y = THREE.MathUtils.damp(moveVelocity.y, moveWish.y, reversing ? 9 : GROUND_ACCEL, dt);
+    } else {
+      moveVelocity.x = THREE.MathUtils.damp(moveVelocity.x, 0, GROUND_BRAKE, dt);
+      moveVelocity.y = THREE.MathUtils.damp(moveVelocity.y, 0, GROUND_BRAKE, dt);
+    }
+    const velocitySq = moveVelocity.lengthSq();
+    if (velocitySq > .08) {
+      const before = player.position.clone();
+      moveWithSlide(moveVelocity.x * dt, moveVelocity.y * dt);
+      // Si una pared bloquea un eje, se elimina sólo esa componente: conserva el deslizamiento.
+      if (Math.abs(player.position.x - before.x) < .0001) moveVelocity.x = 0;
+      if (Math.abs(player.position.z - before.z) < .0001) moveVelocity.y = 0;
+      yaw = dampAngle(yaw, Math.atan2(moveVelocity.x, moveVelocity.y), 10 + Math.min(5, Math.sqrt(velocitySq) * .35), dt);
+      walkTime += dt * (7 + Math.sqrt(velocitySq) * .72);
+      const gait = Math.min(1, Math.sqrt(velocitySq) / RUN_MAX);
+      legs[0].rotation.x = Math.sin(walkTime) * (.35 + gait * .38);
+      legs[1].rotation.x = -Math.sin(walkTime) * (.35 + gait * .38);
       arms[0].rotation.x = -legs[0].rotation.x * .55;
       arms[1].rotation.x = -legs[1].rotation.x * .55;
     } else {
+      moveVelocity.set(0,0);
       for (const limb of legs.concat(arms)) limb.rotation.x = THREE.MathUtils.damp(limb.rotation.x, 0, 10, dt);
     }
     player.rotation.y = yaw;
