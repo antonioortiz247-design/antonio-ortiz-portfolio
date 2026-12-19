@@ -1229,6 +1229,7 @@ function eggDialog(id) {
 // ---------- Oficina Quálitas Real de Tultepec + simulador de siniestro ----------
 const QUALITAS = { x: 24, z: 14, purple: 0x941b80, aqua: 0x0096ae };
 {
+  if (!MAP_SURVEY_MODE) {
   const g = new THREE.Group(); g.position.set(QUALITAS.x, 0, QUALITAS.z); g.rotation.y = -.5; scene.add(g);
   cube(g, 0, 2.6, 0, 11, 5.2, 8, M(0xf2eef4)).castShadow = true;
   cube(g, 0, 5.45, 0, 11.5, .5, 8.5, M(QUALITAS.purple));
@@ -1291,6 +1292,8 @@ adjusterCar.visible = false; scene.add(adjusterCar);
     const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.37, .37, .27, 12), M(0x1c1f21));
     wheel.rotation.z = Math.PI / 2; wheel.position.set(lx, .37, lz); adjusterCar.add(wheel);
   }
+  }
+
 }
 // Sustituye la carrocería provisional por el mismo Qualicoche de la landing.
 // Se carga al iniciar el juego, pero permanece oculto hasta que llega el ajustador.
