@@ -318,6 +318,8 @@ for (const seg of STREETS) {
 // Fase 1: primero se dibuja únicamente la calzada. Banquetas, guarniciones y camellones se activarán después de validar las calles.
 const ROADWORK_PHASE = 1;
 const MAP_SURVEY_MODE = true;
+const traffic = [];
+const lampPos = [];
 if (ROADWORK_PHASE >= 2) {
   instancedBoxes(walkBoxes, mats.walk, false, "receive");
   instancedBoxes(curbBoxes, M(0xffffff), true, "receive");
@@ -605,7 +607,6 @@ instancedBoxes(landmarkRoofs.map(r => ({ ...r, color: 0x6e5a4e })), mats.roof, t
 
 if (!MAP_SURVEY_MODE) {
 // Luminarias en avenidas y árboles en parques y banquetas
-const lampPos = [];
 for (const [x1, z1, x2, z2, w] of STREETS) {
   if (w < 5.4) continue;
   const len = Math.hypot(x2 - x1, z2 - z1), steps = Math.floor(len / (w >= 9 ? 22 : 26));
@@ -845,7 +846,6 @@ const carColors = [0xb8452f, 0x33566e, 0xe8e6da, 0x8a8d90, 0x2f6f6a, 0xe0a83c, 0
 }
 // Tráfico ambiente en las avenidas principales
 if (!MAP_SURVEY_MODE) {
-const traffic = [];
 let trafficModelIndex=0;
 // Doce vehículos GLB optimizados (CC BY 4.0), con ruedas independientes.
 const trafficVehicleFiles=[
