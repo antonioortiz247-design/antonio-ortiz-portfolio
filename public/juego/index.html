@@ -276,14 +276,14 @@ for (const seg of STREETS) {
   const [x1, z1, x2, z2, w] = seg;
   const len = Math.hypot(x2 - x1, z2 - z1), ry = Math.atan2(x2 - x1, z2 - z1);
   const ux = (x2 - x1) / len, uz = (z2 - z1) / len, px = uz, pz = -ux;
-  roadBoxes.push({ x: (x1 + x2) / 2, y: -.025, z: (z1 + z2) / 2, sx: w, sy: .10, sz: len + w * .22, ry });
+  roadBoxes.push({ x: (x1 + x2) / 2, y: .065, z: (z1 + z2) / 2, sx: w, sy: .08, sz: len + w * .22, ry });
   if (w >= 5.4 && len > 4.5) for (const side of [-1, 1]) {
     // Banqueta continua en módulos solapados ligeramente para evitar juntas visibles.
     // Se acerca a las esquinas y se recorta donde cruza otra calle.
-    const sidewalkWidth = 1.18, sidewalkOffset = w / 2 + sidewalkWidth / 2 + .13;
-    const step = 1.0, start = .7, end = len - .7;
+    const sidewalkWidth = 1.28, sidewalkOffset = w / 2 + sidewalkWidth / 2 + .16;
+    const step = 1.6, start = .12, end = len - .12;
     for (let d = start; d < end; d += step) {
-      const segLen = Math.min(step + .035, end - d);
+      const segLen = Math.min(step + .10, end - d);
       if (segLen < .25) continue;
       const mid = d + segLen / 2;
       const cx = x1 + ux * mid + px * side * sidewalkOffset;
@@ -293,11 +293,11 @@ for (const seg of STREETS) {
       if (!clearOfRoads(cx, cz, seg) || !clearOfRoads(ex, ez, seg)) continue;
       walkBoxes.push({ x: cx, y: .075, z: cz, sx: sidewalkWidth, sy: .16, sz: segLen, ry });
       // Guarnición elevada justo en el borde del arroyo, continua y visible.
-      const curbOffset = w / 2 + .13;
+      const curbOffset = w / 2 + .08;
       const curbX = x1 + ux * mid + px * side * curbOffset;
       const curbZ = z1 + uz * mid + pz * side * curbOffset;
       if (clearOfRoads(curbX, curbZ, seg))
-        curbBoxes.push({ x: curbX, y: .145, z: curbZ, sx: .22, sy: .29, sz: segLen, ry, color: 0xd8d4c8 });
+        curbBoxes.push({ x: curbX, y: .145, z: curbZ, sx: .18, sy: .22, sz: segLen, ry, color: 0xd8d4c8 });
     }
   }
   if (w >= 9 && len > 20) { // camellón sólo en avenidas anchas y fuera de cruces
@@ -314,28 +314,17 @@ for (const seg of STREETS) {
     }
   }
 }
-// Esquinas y rampas peatonales: conectan los tramos de banqueta en cruces reales.
-const cornerPads = [];
-const seenCorners = [];
-for (const a of STREETS) for (const b of STREETS) {
-  if (a === b) continue;
-  for (const [x,z] of [[a[0],a[1]],[a[2],a[3]]]) {
-    if (distToSegment(x,z,b) < b[4]/2 + 1.1 &&
-        Math.hypot(x-b[0],z-b[1]) < 3.5 || distToSegment(x,z,b) < b[4]/2 + 1.1 &&
-        Math.hypot(x-b[2],z-b[3]) < 3.5) {
-      if (!seenCorners.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.4)) {
-        seenCorners.push([x,z]);
-        cornerPads.push({x,y:.075,z,sx:2.05,sy:.16,sz:2.05,color:0xbdb49c});
-      }
-    }
-  }
+// No se colocan losetas cuadradas en los cruces: las intersecciones quedan libres y el asfalto continuo.
+// Fase 1: primero se dibuja únicamente la calzada. Banquetas, guarniciones y camellones se activarán después de validar las calles.
+const ROADWORK_PHASE = 1;
+if (ROADWORK_PHASE >= 2) {
+  instancedBoxes(walkBoxes, mats.walk, false, "receive");
+  instancedBoxes(curbBoxes, M(0xffffff), true, "receive");
 }
-instancedBoxes(cornerPads, M(0xffffff), true, "receive");
-instancedBoxes(roadBoxes, mats.road, false, "receive");
-instancedBoxes(walkBoxes, mats.walk, false, "receive");
-instancedBoxes(curbBoxes, M(0xffffff), true, "receive");
-instancedBoxes(medianCurbs, M(0xffffff), false, "receive");
-instancedBoxes(medianGrass, M(0x5d8455), false, "receive");
+if (ROADWORK_PHASE >= 3) {
+  instancedBoxes(medianCurbs, M(0xffffff), false, "receive");
+  instancedBoxes(medianGrass, M(0x5d8455), false, "receive");
+}
 
 // Parques reales con su forma
 for (const park of PARKS) {
@@ -346,6 +335,8 @@ for (const park of PARKS) {
   mesh.rotation.x = -Math.PI / 2; mesh.position.y = .02; mesh.receiveShadow = true;
   scene.add(mesh);
 }
+// Repaso final de calzada por encima de las superficies verdes: evita que los polígonos de parque tapen las calles.
+if (ROADWORK_PHASE >= 1) instancedBoxes(roadBoxes, mats.road, false, "receive");
 
 // Casas: huellas reales de OSM + frente de calle donde no hay huella
 const houseColors = [0xf0e3c8, 0xe8b48c, 0xd98f6a, 0xa9bc9b, 0x93b5bd, 0xe6cf8f, 0xdfa9a0, 0xf4efe4, 0xc4d2c0, 0xe0a878];
