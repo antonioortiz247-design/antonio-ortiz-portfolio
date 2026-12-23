@@ -2225,7 +2225,32 @@ function begin(restore) {
 }
 load();
 if (state.started) { $("continue").style.display = "block"; $("continue").onclick = () => begin(true); }
-$("begin").onclick = () => { localStorage.removeItem("valleNorteStory"); state = freshState(); begin(false); };
+function startStoryFromMenu() {
+  if (state.started) return;
+  try {
+    localStorage.removeItem("valleNorteStory");
+    state = freshState();
+    begin(false);
+  } catch (error) {
+    console.error("[Valle Norte] No se pudo iniciar la historia:", error);
+    let message = $("startError");
+    if (!message) {
+      message = document.createElement("p");
+      message.id = "startError";
+      message.setAttribute("role", "alert");
+      message.style.cssText = "color:#ffb8a8;font-size:13px;line-height:1.45;margin:12px 0 0";
+      $("begin").insertAdjacentElement("afterend", message);
+    }
+    message.textContent = "No se pudo iniciar la partida. Recarga la página e inténtalo de nuevo.";
+  }
+}
+$("begin").addEventListener("click", startStoryFromMenu);
+$("begin").addEventListener("pointerup", event => {
+  if (event.pointerType === "touch") {
+    event.preventDefault();
+    startStoryFromMenu();
+  }
+});
 $("simulator").onclick = () => startSimulator();
 
 // ---------- Minimapa del fraccionamiento (norte arriba) ----------
