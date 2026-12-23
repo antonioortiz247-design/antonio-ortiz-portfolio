@@ -227,7 +227,7 @@ function rand() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294
 // Red vial OSM del CP 54987: geometría simplificada y proyectada desde export.geojson.
 // Origen: Parque Gladiolas; 1 unidad jugable ≈ 2.9 m.
 const encodedRoadParts = await Promise.all(
-  ["./roads-54987-prefix.txt", "./roads-54987.txt", "./roads-54987-tail.txt"].map(path =>
+  ["./roads-54987-prefix.txt", "./roads-54987.txt", "./roads-54987-last.txt"].map(path =>
     fetch(new URL(path, import.meta.url)).then(r => {
       if (!r.ok) throw new Error("No se pudo cargar la red vial OSM");
       return r.text();
