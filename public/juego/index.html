@@ -2625,6 +2625,9 @@ function loop() {
         : "Examinar " + n.item.name)
       : inside ? "Explora la casa. La puerta de salida está al sur."
       : "Abre el GPS [G] para ver la ruta al siguiente objetivo.";
+    $("hint").textContent = (creativeMode
+      ? "MODO CREATIVO · ESPACIO subir · SHIFT bajar · doble ESPACIO salir · "
+      : "ESPACIO saltar · doble ESPACIO modo creativo · ") + $("hint").textContent;
     for (const x of npcs) { x.ring.rotation.z = t * .7; const sc = 1 + Math.sin(t * 3.2) * .13; x.ring.scale.set(sc, sc, 1); }
     for (const p of props) p.ring.rotation.z = t * .7;
     // Sol y sombras centrados en el jugador
