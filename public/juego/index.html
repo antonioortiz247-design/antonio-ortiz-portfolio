@@ -316,8 +316,15 @@ for (const seg of STREETS) {
       const cx = x1 + ux * (d + segLen / 2), cz = z1 + uz * (d + segLen / 2);
       const ex = x1 + ux * (d + segLen), ez = z1 + uz * (d + segLen);
       if (!clearOfRoads(cx, cz, seg) || !clearOfRoads(ex, ez, seg)) continue;
-      medianCurbs.push({ x: cx, y: .09, z: cz, sx: 2.05, sy: .2, sz: segLen, ry, color: 0x9aa0a0 });
-      medianGrass.push({ x: cx, y: .21, z: cz, sx: 1.65, sy: .16, sz: segLen - .15, ry });
+      medianCurbs.push({ x: cx, y: .09, z: cz, sx: 1.75, sy: .2, sz: segLen, ry, color: 0x9aa0a0 });
+      medianGrass.push({ x: cx, y: .21, z: cz, sx: 1.38, sy: .16, sz: segLen - .15, ry });
+      // Bordes amarillos interiores: separan la única calzada de cada sentido del camellón.
+      for (const side of [-1, 1]) {
+        edgeLines.push({
+          x: cx + px * side * 1.0, y: .122, z: cz + pz * side * 1.0,
+          sx: .12, sy: .018, sz: segLen - .05, ry
+        });
+      }
       if (d - lastTree >= 16) { medianTreePos.push([cx, cz]); lastTree = d; }
     }
   }
@@ -692,7 +699,7 @@ instancedBoxes(treePos.map(([x, z]) => ({ x, y: .9, z, sx: .3, sy: 1.8, sz: .3 }
   const dashes = [];
   for (const [x1, z1, x2, z2, w] of STREETS) {
     const len = Math.hypot(x2 - x1, z2 - z1);
-    if (len < 5 || w >= 9) continue; // Las avenidas con camellón separan sentidos físicamente.
+    if (len < 5 || w >= 7.5) continue; // Las avenidas con camellón separan sentidos; no se dibuja un tercer carril central.
     const ux = (x2 - x1) / len, uz = (z2 - z1) / len;
     const ry = Math.atan2(ux, uz);
     for (let d = 2.4; d < len - 1.6; d += 5.2) {
