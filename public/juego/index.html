@@ -264,88 +264,47 @@ scene.add(floor);
 // Cada tramo se valida contra TODAS las demás vialidades: si un pedazo de
 // banqueta o camellón caería sobre otro arroyo (crucero, curva o calle
 // paralela), ese pedazo simplemente no se dibuja.
+// Geometría vial reconstruida: primero calzadas y camellones; señalización y banquetas quedan para fases posteriores.
 const roadBoxes = [], edgeLines = [], walkBoxes = [], curbBoxes = [], medianCurbs = [], medianGrass = [], medianTreePos = [];
-function clearOfRoads(x, z, own) {
-  for (const o of STREETS) {
-    if (o === own) continue;
-    if (distToSegment(x, z, o) < o[4] / 2 + .18) return false;
-  }
-  return true;
-}
 for (const seg of STREETS) {
-  const [x1, z1, x2, z2, w] = seg;
-  const len = Math.hypot(x2 - x1, z2 - z1), ry = Math.atan2(x2 - x1, z2 - z1);
-  const ux = (x2 - x1) / len, uz = (z2 - z1) / len, px = uz, pz = -ux;
-  // En avenidas anchas el asfalto NO ocupa el centro: se dibujan
-  // dos calzadas independientes y se reserva una franja física para el camellón.
+  const [x1,z1,x2,z2,w] = seg;
+  const dx=x2-x1, dz=z2-z1, len=Math.hypot(dx,dz);
+  if (len < .5) continue;
+  const ux=dx/len, uz=dz/len, px=uz, pz=-ux;
+  const ry=Math.atan2(dx,dz), cx=(x1+x2)/2, cz=(z1+z2)/2;
   if (w >= 9) {
-    const medianWidth = 2.4;
-    const carriageWidth = (w - medianWidth) / 2;
-    const carriageOffset = medianWidth / 2 + carriageWidth / 2;
-    for (const side of [-1, 1]) {
+    // Sección transversal exacta: calzada 1 | un camellón | calzada 2.
+    // El ancho total w incluye las dos calzadas y la única isla central.
+    const medianWidth=3.2;
+    const carriageWidth=(w-medianWidth)/2;
+    const carriageOffset=(medianWidth+carriageWidth)/2;
+    for (const side of [-1,1]) {
       roadBoxes.push({
-        x: (x1 + x2) / 2 + px * side * carriageOffset,
-        y: .065,
-        z: (z1 + z2) / 2 + pz * side * carriageOffset,
-        sx: carriageWidth, sy: .08, sz: len + .22, ry
+        x:cx+px*side*carriageOffset, y:.065, z:cz+pz*side*carriageOffset,
+        sx:carriageWidth, sy:.08, sz:len+.08, ry
       });
     }
+    const medianLength=Math.max(0,len-.5);
+    if (medianLength>1) {
+      // Una sola base continua y una sola tapa: no hay franja negra ni dos camellones.
+      medianCurbs.push({
+        x:cx,y:.16,z:cz,sx:medianWidth+.30,sy:.24,sz:medianLength,ry,color:0xd5b96f
+      });
+      medianGrass.push({
+        x:cx,y:.295,z:cz,sx:medianWidth,sy:.08,sz:medianLength-.08,ry
+      });
+      // Palmeras en el eje longitudinal del mismo camellón.
+      for(let d=12;d<len-5;d+=22) medianTreePos.push([x1+ux*d,z1+uz*d]);
+    }
   } else {
-    roadBoxes.push({ x: (x1 + x2) / 2, y: .065, z: (z1 + z2) / 2, sx: w, sy: .08, sz: len + w * .22, ry });
+    // Calles locales: una sola calzada de doble sentido, sin camellón.
+    roadBoxes.push({x:cx,y:.065,z:cz,sx:w,sy:.08,sz:len+.08,ry});
   }
-  // Línea amarilla continua en ambos bordes de la calzada, siguiendo cada curva.
-  if (len > 2.2) for (const side of [-1, 1]) {
-    edgeLines.push({
-      x: (x1 + x2) / 2 + px * side * (w / 2 - .24),
-      y: .119, z: (z1 + z2) / 2 + pz * side * (w / 2 - .24),
-      sx: .13, sy: .018, sz: len + .08, ry
-    });
-  }
-  if (w >= 5.4 && len > 4.5) for (const side of [-1, 1]) {
-    // Banqueta continua en módulos solapados ligeramente para evitar juntas visibles.
-    // Se acerca a las esquinas y se recorta donde cruza otra calle.
-    const sidewalkWidth = 1.28, sidewalkOffset = w / 2 + sidewalkWidth / 2 + .16;
-    const step = 1.6, start = .12, end = len - .12;
-    for (let d = start; d < end; d += step) {
-      const segLen = Math.min(step + .10, end - d);
-      if (segLen < .25) continue;
-      const mid = d + segLen / 2;
-      const cx = x1 + ux * mid + px * side * sidewalkOffset;
-      const cz = z1 + uz * mid + pz * side * sidewalkOffset;
-      const ex = x1 + ux * (d + segLen) + px * side * sidewalkOffset;
-      const ez = z1 + uz * (d + segLen) + pz * side * sidewalkOffset;
-      if (!clearOfRoads(cx, cz, seg) || !clearOfRoads(ex, ez, seg)) continue;
-      walkBoxes.push({ x: cx, y: .075, z: cz, sx: sidewalkWidth, sy: .16, sz: segLen, ry });
-      // Guarnición elevada justo en el borde del arroyo, continua y visible.
-      const curbOffset = w / 2 + .08;
-      const curbX = x1 + ux * mid + px * side * curbOffset;
-      const curbZ = z1 + uz * mid + pz * side * curbOffset;
-      if (clearOfRoads(curbX, curbZ, seg))
-        curbBoxes.push({ x: curbX, y: .145, z: curbZ, sx: .18, sy: .22, sz: segLen, ry, color: 0xd8d4c8 });
-    }
-  }
-  if (w >= 9 && len > 20) { // camellón continuo, elevado y pavimentado como en CTM y Real
-    const medianWidth = 3.0;
-    const start = 2.4, end = len - 2.4;
-    const medianLen = end - start;
-    if (medianLen > 8) {
-      const mid = (start + end) / 2;
-      const cx = x1 + ux * mid, cz = z1 + uz * mid;
-      // Guarnición amarilla exterior y superficie de adoquín rojizo: no dejar el hueco vacío.
-      medianCurbs.push({ x: cx, y: .17, z: cz, sx: medianWidth + .34, sy: .30, sz: medianLen, ry, color: 0xd4a13b });
-      medianGrass.push({ x: cx, y: .34, z: cz, sx: medianWidth, sy: .12, sz: medianLen - .08, ry });
-      // Una sola isla central: no dibujar líneas amarillas sobre su superficie.
-      // Palmeras alineadas a lo largo del camellón, con separación amplia.
-      const palmSpacing = 15;
-      for (let d = start + 7; d < end - 3; d += palmSpacing) {
-        medianTreePos.push([x1 + ux * d, z1 + uz * d]);
-      }
-    }
-  }}
+}
 // No se colocan losetas cuadradas en los cruces: las intersecciones quedan libres y el asfalto continuo.
 // Fase 1: primero se dibuja únicamente la calzada. Banquetas, guarniciones y camellones se activarán después de validar las calles.
 const ROADWORK_PHASE = 1;
-instancedBoxes(edgeLines, M(0xe3bd35), false, "none");
+// La pintura vial se incorpora en la fase final; por ahora no se dibujan líneas.
 if (ROADWORK_PHASE >= 2) {
   instancedBoxes(walkBoxes, mats.walk, false, "receive");
   instancedBoxes(curbBoxes, M(0xffffff), true, "receive");
@@ -2245,7 +2204,7 @@ function loop() {
       const ul = Math.hypot(ux, uz) || 1;
       // Dos sentidos separados: cada vehículo permanece en su calzada.
       // dir=+1 usa un lado del recorrido; dir=-1 usa el contrario.
-      const lane = 2.85 * car.dir;
+      const lane = 3.0 * car.dir;
       car.g.position.set(
         p0[0] + ux * car.t + (uz / ul) * lane, 0,
         p0[1] + uz * car.t - (ux / ul) * lane);
