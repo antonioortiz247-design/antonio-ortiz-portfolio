@@ -265,41 +265,90 @@ scene.add(floor);
 // banqueta o camellón caería sobre otro arroyo (crucero, curva o calle
 // paralela), ese pedazo simplemente no se dibuja.
 // Geometría vial reconstruida: primero calzadas y camellones; señalización y banquetas quedan para fases posteriores.
+// RED VIAL RECONSTRUIDA DESDE LOS EJES: agrupa trazos paralelos duplicados antes de dibujar.
 const roadBoxes = [], edgeLines = [], walkBoxes = [], curbBoxes = [], medianCurbs = [], medianGrass = [], medianTreePos = [];
-for (const seg of STREETS) {
-  const [x1,z1,x2,z2,w] = seg;
-  const dx=x2-x1, dz=z2-z1, len=Math.hypot(dx,dz);
-  if (len < .5) continue;
-  const ux=dx/len, uz=dz/len, px=uz, pz=-ux;
-  const ry=Math.atan2(dx,dz), cx=(x1+x2)/2, cz=(z1+z2)/2;
-  if (w >= 9) {
-    // Sección transversal exacta: calzada 1 | un camellón | calzada 2.
-    // El ancho total w incluye las dos calzadas y la única isla central.
-    const medianWidth=3.2;
-    const carriageWidth=(w-medianWidth)/2;
-    const carriageOffset=(medianWidth+carriageWidth)/2;
-    for (const side of [-1,1]) {
-      roadBoxes.push({
-        x:cx+px*side*carriageOffset, y:.065, z:cz+pz*side*carriageOffset,
-        sx:carriageWidth, sy:.08, sz:len+.08, ry
-      });
-    }
-    const medianLength=Math.max(0,len-.5);
-    if (medianLength>1) {
-      // Una sola base continua y una sola tapa: no hay franja negra ni dos camellones.
-      medianCurbs.push({
-        x:cx,y:.16,z:cz,sx:medianWidth+.30,sy:.24,sz:medianLength,ry,color:0xd5b96f
-      });
-      medianGrass.push({
-        x:cx,y:.295,z:cz,sx:medianWidth,sy:.08,sz:medianLength-.08,ry
-      });
-      // Palmeras en el eje longitudinal del mismo camellón.
-      for(let d=12;d<len-5;d+=22) medianTreePos.push([x1+ux*d,z1+uz*d]);
-    }
-  } else {
-    // Calles locales: una sola calzada de doble sentido, sin camellón.
-    roadBoxes.push({x:cx,y:.065,z:cz,sx:w,sy:.08,sz:len+.08,ry});
+function avenuePairMetric(a, b) {
+  const ax=a[0], az=a[1], adx=a[2]-ax, adz=a[3]-az;
+  const al=Math.hypot(adx,adz), bdx=b[2]-b[0], bdz=b[3]-b[1], bl=Math.hypot(bdx,bdz);
+  if (al<6 || bl<6) return null;
+  const ux=adx/al, uz=adz/al, vx=bdx/bl, vz=bdz/bl;
+  const angle=Math.acos(Math.min(1,Math.abs(ux*vx+uz*vz)));
+  if (angle>.13) return null;
+  const midX=(ax+a[2])/2, midZ=(az+a[3])/2;
+  const separation=Math.abs((b[0]-midX)*(-uz)+(b[1]-midZ)*ux);
+  if (separation<2.4 || separation>6.6) return null;
+  const bp0=(b[0]-ax)*ux+(b[1]-az)*uz;
+  const bp1=(b[2]-ax)*ux+(b[3]-az)*uz;
+  const lo=Math.max(0,Math.min(bp0,bp1));
+  const hi=Math.min(al,Math.max(bp0,bp1));
+  const overlap=Math.max(0,hi-lo);
+  const ratio=overlap/Math.min(al,bl);
+  if (ratio<.52) return null;
+  return {a,b,angle,separation,lo,hi,ratio,score:ratio-angle*2-Math.abs(separation-4.4)*.012};
+}
+function midpointAxis(pair) {
+  const {a,b,lo,hi}=pair;
+  const adx=a[2]-a[0], adz=a[3]-a[1], al=Math.hypot(adx,adz);
+  const ux=adx/al, uz=adz/al;
+  const bp0=(b[0]-a[0])*ux+(b[1]-a[1])*uz;
+  const bp1=(b[2]-a[0])*ux+(b[3]-a[1])*uz;
+  const pointA=t=>[a[0]+ux*t,a[1]+uz*t];
+  const pointB=t=>{
+    const f=(t-bp0)/(bp1-bp0 || 1);
+    return [b[0]+(b[2]-b[0])*f,b[1]+(b[3]-b[1])*f];
+  };
+  const a0=pointA(lo),a1=pointA(hi),b0=pointB(lo),b1=pointB(hi);
+  return [
+    (a0[0]+b0[0])/2,(a0[1]+b0[1])/2,
+    (a1[0]+b1[0])/2,(a1[1]+b1[1])/2,
+    Math.min(a[4],b[4])
+  ];
+}
+const wideRoads=STREETS.map((seg,index)=>({seg,index})).filter(x=>x.seg[4]>=9);
+const pairCandidates=[];
+for(let i=0;i<wideRoads.length;i++) for(let j=i+1;j<wideRoads.length;j++) {
+  const metric=avenuePairMetric(wideRoads[i].seg,wideRoads[j].seg);
+  if(metric) pairCandidates.push({...metric,ia:wideRoads[i].index,ib:wideRoads[j].index});
+}
+pairCandidates.sort((a,b)=>b.score-a.score);
+const pairedStreetIds=new Set(), dividedAxes=[];
+for(const pair of pairCandidates) {
+  if(pairedStreetIds.has(pair.ia)||pairedStreetIds.has(pair.ib)) continue;
+  pairedStreetIds.add(pair.ia); pairedStreetIds.add(pair.ib);
+  dividedAxes.push(midpointAxis(pair));
+}
+// Las vías no emparejadas son calles anchas simples, no se les inventa camellón.
+for(let index=0;index<STREETS.length;index++) {
+  const seg=STREETS[index], [x1,z1,x2,z2,w]=seg;
+  if(w>=9 && pairedStreetIds.has(index)) continue;
+  const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);
+  if(len<.5) continue;
+  roadBoxes.push({x:(x1+x2)/2,y:.065,z:(z1+z2)/2,sx:w,sy:.08,sz:len+.08,ry:Math.atan2(dx,dz)});
+}
+// Cada eje emparejado genera exactamente DOS calzadas y UN camellón.
+for(const axis of dividedAxes) {
+  const [x1,z1,x2,z2,totalWidth]=axis;
+  const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);
+  if(len<4) continue;
+  const ux=dx/len,uz=dz/len,px=uz,pz=-ux,ry=Math.atan2(dx,dz);
+  const medianWidth=3.2;
+  const carriageWidth=Math.max(2.4,(totalWidth-medianWidth)/2);
+  const carriageOffset=(medianWidth+carriageWidth)/2;
+  const midX=(x1+x2)/2,midZ=(z1+z2)/2;
+  for(const side of [-1,1]) {
+    roadBoxes.push({
+      x:midX+px*side*carriageOffset,y:.065,z:midZ+pz*side*carriageOffset,
+      sx:carriageWidth,sy:.08,sz:len+.12,ry
+    });
   }
+  // Una única isla central continua. No se generan piezas por cada vía de origen.
+  medianCurbs.push({
+    x:midX,y:.16,z:midZ,sx:medianWidth+.28,sy:.24,sz:len+.06,ry,color:0xd5b96f
+  });
+  medianGrass.push({
+    x:midX,y:.295,z:midZ,sx:medianWidth,sy:.08,sz:len,ry
+  });
+  for(let d=12;d<len-5;d+=22) medianTreePos.push([x1+ux*d,z1+uz*d]);
 }
 // No se colocan losetas cuadradas en los cruces: las intersecciones quedan libres y el asfalto continuo.
 // Fase 1: primero se dibuja únicamente la calzada. Banquetas, guarniciones y camellones se activarán después de validar las calles.
@@ -320,7 +369,7 @@ for (const park of PARKS) {
 }
 // Repaso final de calzada por encima de las superficies verdes: evita que los polígonos de parque tapen las calles.
 if (ROADWORK_PHASE >= 1) instancedBoxes(roadBoxes, mats.road, false, "receive");
-// Camellones centrales de avenidas anchas: se activan ahora, sin activar banquetas.
+// Camellones centrales: una sola isla por eje de avenida emparejado.
 instancedBoxes(medianCurbs, M(0x9a9e9b), false, "receive");
 instancedBoxes(medianGrass, M(0xb87558), false, "receive");
 // Palmeras low-poly espaciadas dentro de los camellones, nunca sobre la calzada.
@@ -2204,7 +2253,7 @@ function loop() {
       const ul = Math.hypot(ux, uz) || 1;
       // Dos sentidos separados: cada vehículo permanece en su calzada.
       // dir=+1 usa un lado del recorrido; dir=-1 usa el contrario.
-      const lane = 3.0 * car.dir;
+      const lane = 0;
       car.g.position.set(
         p0[0] + ux * car.t + (uz / ul) * lane, 0,
         p0[1] + uz * car.t - (ux / ul) * lane);
