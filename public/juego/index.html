@@ -348,7 +348,7 @@ for(const axis of dividedAxes) {
   medianGrass.push({
     x:midX,y:.295,z:midZ,sx:medianWidth,sy:.08,sz:len,ry
   });
-  for(let d=12;d<len-5;d+=22) medianTreePos.push([x1+ux*d,z1+uz*d]);
+  for(let d=8;d<len-4;d+=14) medianTreePos.push([x1+ux*d,z1+uz*d]);
 }
 // No se colocan losetas cuadradas en los cruces: las intersecciones quedan libres y el asfalto continuo.
 // Fase 1: primero se dibuja únicamente la calzada. Banquetas, guarniciones y camellones se activarán después de validar las calles.
@@ -370,7 +370,7 @@ for (const park of PARKS) {
 // Repaso final de calzada por encima de las superficies verdes: evita que los polígonos de parque tapen las calles.
 if (ROADWORK_PHASE >= 1) instancedBoxes(roadBoxes, mats.road, false, "receive");
 // Camellones centrales: una sola isla por eje de avenida emparejado.
-instancedBoxes(medianCurbs, M(0x9a9e9b), false, "receive");
+instancedBoxes(medianCurbs, M(0xd0aa45), false, "receive");
 instancedBoxes(medianGrass, M(0xb87558), false, "receive");
 // Palmeras low-poly espaciadas dentro de los camellones, nunca sobre la calzada.
 for (const [x, z] of medianTreePos) {
@@ -2253,7 +2253,7 @@ function loop() {
       const ul = Math.hypot(ux, uz) || 1;
       // Dos sentidos separados: cada vehículo permanece en su calzada.
       // dir=+1 usa un lado del recorrido; dir=-1 usa el contrario.
-      const lane = 0;
+      const lane = 3.0 * car.dir;
       car.g.position.set(
         p0[0] + ux * car.t + (uz / ul) * lane, 0,
         p0[1] + uz * car.t - (ux / ul) * lane);
