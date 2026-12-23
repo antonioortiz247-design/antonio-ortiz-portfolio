@@ -248,7 +248,7 @@ let roadDataLoaded = false;
 let ROAD_NETWORK;
 try {
   const encodedRoadParts = await Promise.all(
-    ["./roads-54987-1.txt", "./roads-54987-2.txt", "./roads-54987-3.txt", "./roads-54987-4.txt", "./roads-54987-5.txt", "./roads-54987-6.txt"].map(async path => {
+    ["/juego/roads-54987-1.txt", "/juego/roads-54987-2.txt", "/juego/roads-54987-3.txt", "/juego/roads-54987-4.txt", "/juego/roads-54987-5.txt", "/juego/roads-54987-6.txt", "/juego/roads-54987-7.txt", "/juego/roads-54987-8.txt"].map(async path => {
       const response = await fetch(new URL(path, import.meta.url), { cache: "no-store" });
       if (!response.ok) throw new Error("No se pudo cargar " + path + " (" + response.status + ")");
       return (await response.text()).trim();
@@ -264,14 +264,14 @@ try {
   const streets = [];
   let previousX = 0, previousZ = 0;
   for (let offset = 0; offset < packed.length; offset += 9) {
-    previousX += view.getInt16(offset, true);
-    previousZ += view.getInt16(offset + 2, true);
+    previousX = view.getInt16(offset, true);
+    previousZ = view.getInt16(offset + 2, true);
     const x2 = previousX + view.getInt16(offset + 4, true);
     const z2 = previousZ + view.getInt16(offset + 6, true);
     const width = view.getUint8(offset + 8) / 10;
     streets.push([previousX / 10, previousZ / 10, x2 / 10, z2 / 10, width]);
   }
-  if (streets.length !== 2907) throw new Error("Se esperaban 2,907 tramos de calle y llegaron " + streets.length + ".");
+  if (streets.length !== 2902) throw new Error("Se esperaban 2,902 tramos de calle y llegaron " + streets.length + ".");
   const outside = streets.filter(([x1,z1,x2,z2]) =>
     [x1,x2].some(x => x < ROAD_BOUNDS.minX - .2 || x > ROAD_BOUNDS.maxX + .2) ||
     [z1,z2].some(z => z < ROAD_BOUNDS.minZ - .2 || z > ROAD_BOUNDS.maxZ + .2)
