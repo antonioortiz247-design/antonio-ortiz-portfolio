@@ -271,7 +271,7 @@ try {
     const width = view.getUint8(offset + 8) / 10;
     streets.push([previousX / 10, previousZ / 10, x2 / 10, z2 / 10, width]);
   }
-  if (streets.length !== 2902) throw new Error("Se esperaban 2,902 tramos de calle y llegaron " + streets.length + ".");
+  if (streets.length !== 2907) throw new Error("Se esperaban 2,907 tramos de calle y llegaron " + streets.length + ".");
   const outside = streets.filter(([x1,z1,x2,z2]) =>
     [x1,x2].some(x => x < ROAD_BOUNDS.minX - .2 || x > ROAD_BOUNDS.maxX + .2) ||
     [z1,z2].some(z => z < ROAD_BOUNDS.minZ - .2 || z > ROAD_BOUNDS.maxZ + .2)
