@@ -266,89 +266,146 @@ scene.add(floor);
 // paralela), ese pedazo simplemente no se dibuja.
 // Geometría vial reconstruida: primero calzadas y camellones; señalización y banquetas quedan para fases posteriores.
 // RED VIAL RECONSTRUIDA DESDE LOS EJES: agrupa trazos paralelos duplicados antes de dibujar.
+// Red vial por corredores identificados en el plano: sólo estas cuatro avenidas llevan camellón.
 const roadBoxes = [], edgeLines = [], walkBoxes = [], curbBoxes = [], medianCurbs = [], medianGrass = [], medianTreePos = [];
-function avenuePairMetric(a, b) {
-  const ax=a[0], az=a[1], adx=a[2]-ax, adz=a[3]-az;
-  const al=Math.hypot(adx,adz), bdx=b[2]-b[0], bdz=b[3]-b[1], bl=Math.hypot(bdx,bdz);
-  if (al<6 || bl<6) return null;
-  const ux=adx/al, uz=adz/al, vx=bdx/bl, vz=bdz/bl;
+const medianTrafficPaths = [];
+const MEDIAN_AVENUES = [
+  {name:"Calle Hacienda Real de Tultepec Poniente",x:-30.35,z:-122.05,angle:2.96},
+  {name:"Calle Hacienda Real de Tultepec Oriente",x:83.9,z:-95.85,angle:2.92},
+  {name:"Circuito San Pablo I",x:160,z:100,angle:2.92},
+  {name:"Circuito San Pablo Oriente",x:250,z:100,angle:2.92}
+];
+function avenuePairMetric(a,b) {
+  const [ax,az,bx,bz]=a,[cx,cz,dx,dz]=b;
+  const al=Math.hypot(bx-ax,bz-az),bl=Math.hypot(dx-cx,dz-cz);
+  if(al<2||bl<2)return null;
+  const ux=(bx-ax)/al,uz=(bz-az)/al,vx=(dx-cx)/bl,vz=(dz-cz)/bl;
   const angle=Math.acos(Math.min(1,Math.abs(ux*vx+uz*vz)));
-  if (angle>.13) return null;
-  const midX=(ax+a[2])/2, midZ=(az+a[3])/2;
-  const separation=Math.abs((b[0]-midX)*(-uz)+(b[1]-midZ)*ux);
-  if (separation<2.4 || separation>6.6) return null;
-  const bp0=(b[0]-ax)*ux+(b[1]-az)*uz;
-  const bp1=(b[2]-ax)*ux+(b[3]-az)*uz;
-  const lo=Math.max(0,Math.min(bp0,bp1));
-  const hi=Math.min(al,Math.max(bp0,bp1));
-  const overlap=Math.max(0,hi-lo);
-  const ratio=overlap/Math.min(al,bl);
-  if (ratio<.52) return null;
-  return {a,b,angle,separation,lo,hi,ratio,score:ratio-angle*2-Math.abs(separation-4.4)*.012};
+  if(angle>.17)return null;
+  const mx=(ax+bx)/2,mz=(az+bz)/2;
+  const separation=Math.abs((cx-mx)*(-uz)+(cz-mz)*ux);
+  if(separation<2.2||separation>7.4)return null;
+  const bp0=(cx-ax)*ux+(cz-az)*uz,bp1=(dx-ax)*ux+(dz-az)*uz;
+  const lo=Math.max(0,Math.min(bp0,bp1)),hi=Math.min(al,Math.max(bp0,bp1));
+  const overlap=Math.max(0,hi-lo),ratio=overlap/Math.min(al,bl);
+  if(ratio<.48)return null;
+  return {a,b,lo,hi,separation,ratio,score:ratio-angle*2-Math.abs(separation-4.5)*.012};
 }
 function midpointAxis(pair) {
   const {a,b,lo,hi}=pair;
-  const adx=a[2]-a[0], adz=a[3]-a[1], al=Math.hypot(adx,adz);
-  const ux=adx/al, uz=adz/al;
-  const bp0=(b[0]-a[0])*ux+(b[1]-a[1])*uz;
-  const bp1=(b[2]-a[0])*ux+(b[3]-a[1])*uz;
-  const pointA=t=>[a[0]+ux*t,a[1]+uz*t];
-  const pointB=t=>{
-    const f=(t-bp0)/(bp1-bp0 || 1);
-    return [b[0]+(b[2]-b[0])*f,b[1]+(b[3]-b[1])*f];
-  };
-  const a0=pointA(lo),a1=pointA(hi),b0=pointB(lo),b1=pointB(hi);
-  return [
-    (a0[0]+b0[0])/2,(a0[1]+b0[1])/2,
-    (a1[0]+b1[0])/2,(a1[1]+b1[1])/2,
-    Math.min(a[4],b[4])
-  ];
+  const al=Math.hypot(a[2]-a[0],a[3]-a[1]),ux=(a[2]-a[0])/al,uz=(a[3]-a[1])/al;
+  const bp0=(b[0]-a[0])*ux+(b[1]-a[1])*uz,bp1=(b[2]-a[0])*ux+(b[3]-a[1])*uz;
+  const pa=t=>[a[0]+ux*t,a[1]+uz*t];
+  const pb=t=>{const f=(t-bp0)/(bp1-bp0||1);return[b[0]+(b[2]-b[0])*f,b[1]+(b[3]-b[1])*f];};
+  const a0=pa(lo),a1=pa(hi),b0=pb(lo),b1=pb(hi);
+  return [(a0[0]+b0[0])/2,(a0[1]+b0[1])/2,(a1[0]+b1[0])/2,(a1[1]+b1[1])/2,Math.min(a[4],b[4])];
 }
-const wideRoads=STREETS.map((seg,index)=>({seg,index})).filter(x=>x.seg[4]>=9);
-const pairCandidates=[];
-for(let i=0;i<wideRoads.length;i++) for(let j=i+1;j<wideRoads.length;j++) {
-  const metric=avenuePairMetric(wideRoads[i].seg,wideRoads[j].seg);
-  if(metric) pairCandidates.push({...metric,ia:wideRoads[i].index,ib:wideRoads[j].index});
+function buildMedianTrafficChains(axes,maxGap=30) {
+  const unused=new Set(axes.map((_,i)=>i)),chains=[];
+  while(unused.size) {
+    const seed=unused.values().next().value,first=axes[seed];
+    let points=[[first[0],first[1]],[first[2],first[3]]];
+    unused.delete(seed);
+    let extended=true;
+    while(extended) {
+      extended=false;
+      const tail=points[points.length-1],prev=points[points.length-2];
+      const tx=tail[0]-prev[0],tz=tail[1]-prev[1],tl=Math.hypot(tx,tz)||1;
+      let best=null,bestScore=Infinity;
+      for(const k of unused) for(const reverse of [false,true]) {
+        const axis=axes[k],near=reverse?[axis[2],axis[3]]:[axis[0],axis[1]],far=reverse?[axis[0],axis[1]]:[axis[2],axis[3]];
+        const gap=Math.hypot(tail[0]-near[0],tail[1]-near[1]);if(gap>maxGap)continue;
+        const vx=far[0]-near[0],vz=far[1]-near[1],vl=Math.hypot(vx,vz)||1;
+        const dot=(tx*vx+tz*vz)/(tl*vl);if(dot<.35)continue;
+        const score=gap+(1-dot)*maxGap*.35;
+        if(score<bestScore){bestScore=score;best={k,far};}
+      }
+      if(best){points.push(best.far);unused.delete(best.k);extended=true;}
+    }
+    extended=true;
+    while(extended) {
+      extended=false;
+      const head=points[0],next=points[1],tx=head[0]-next[0],tz=head[1]-next[1],tl=Math.hypot(tx,tz)||1;
+      let best=null,bestScore=Infinity;
+      for(const k of unused) for(const reverse of [false,true]) {
+        const axis=axes[k],near=reverse?[axis[2],axis[3]]:[axis[0],axis[1]],far=reverse?[axis[0],axis[1]]:[axis[2],axis[3]];
+        const gap=Math.hypot(head[0]-near[0],head[1]-near[1]);if(gap>maxGap)continue;
+        const vx=far[0]-near[0],vz=far[1]-near[1],vl=Math.hypot(vx,vz)||1;
+        const dot=(tx*vx+tz*vz)/(tl*vl);if(dot<.35)continue;
+        const score=gap+(1-dot)*maxGap*.35;
+        if(score<bestScore){bestScore=score;best={k,far};}
+      }
+      if(best){points.unshift(best.far);unused.delete(best.k);extended=true;}
+    }
+    if(points.length>=2)chains.push(points);
+  }
+  return chains;
 }
-pairCandidates.sort((a,b)=>b.score-a.score);
-const pairedStreetIds=new Set(), dividedAxes=[];
-for(const pair of pairCandidates) {
-  if(pairedStreetIds.has(pair.ia)||pairedStreetIds.has(pair.ib)) continue;
-  pairedStreetIds.add(pair.ia); pairedStreetIds.add(pair.ib);
-  dividedAxes.push(midpointAxis(pair));
+function addMedianPalmsAlongPath(points,spacing=22) {
+  const lengths=[];let total=0;
+  for(let i=0;i<points.length-1;i++){const len=Math.hypot(points[i+1][0]-points[i][0],points[i+1][1]-points[i][1]);lengths.push(len);total+=len;}
+  for(let d=12;d<total-5;d+=spacing){
+    let remain=d;
+    for(let i=0;i<lengths.length;i++){
+      if(remain<=lengths[i]){
+        const t=remain/(lengths[i]||1),a=points[i],b=points[i+1];
+        medianTreePos.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);break;
+      }
+      remain-=lengths[i];
+    }
+  }
 }
-// Las vías no emparejadas son calles anchas simples, no se les inventa camellón.
-for(let index=0;index<STREETS.length;index++) {
-  const seg=STREETS[index], [x1,z1,x2,z2,w]=seg;
-  if(w>=9 && pairedStreetIds.has(index)) continue;
-  const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);
-  if(len<.5) continue;
+const pairedStreetIds=new Set(),dividedAxes=[];
+for(const avenue of MEDIAN_AVENUES) {
+  const candidates=STREETS.map((seg,index)=>({seg,index})).filter(({seg})=>{
+    const mx=(seg[0]+seg[2])/2,mz=(seg[1]+seg[3])/2,dx=mx-avenue.x,dz=mz-avenue.z;
+    const along=dx*Math.sin(avenue.angle)+dz*Math.cos(avenue.angle);
+    const across=dx*Math.cos(avenue.angle)-dz*Math.sin(avenue.angle);
+    const heading=Math.atan2(seg[2]-seg[0],seg[3]-seg[1]);
+    const angle=Math.acos(Math.min(1,Math.abs(Math.cos(heading-avenue.angle))));
+    return Math.abs(across)<18&&Math.abs(along)<300&&angle<.35&&Math.hypot(seg[2]-seg[0],seg[3]-seg[1])>2;
+  });
+  const pairs=[];
+  for(let i=0;i<candidates.length;i++)for(let j=i+1;j<candidates.length;j++){
+    if(pairedStreetIds.has(candidates[i].index)||pairedStreetIds.has(candidates[j].index))continue;
+    const metric=avenuePairMetric(candidates[i].seg,candidates[j].seg);
+    if(metric)pairs.push({...metric,ia:candidates[i].index,ib:candidates[j].index});
+  }
+  pairs.sort((a,b)=>b.score-a.score);
+  const used=new Set(),avenueAxes=[];
+  for(const pair of pairs){
+    if(used.has(pair.ia)||used.has(pair.ib))continue;
+    used.add(pair.ia);used.add(pair.ib);
+    pairedStreetIds.add(pair.ia);pairedStreetIds.add(pair.ib);
+    const axis=midpointAxis(pair);
+    avenueAxes.push(axis);dividedAxes.push({...axis,avenueName:avenue.name});
+  }
+  const chains=buildMedianTrafficChains(avenueAxes,30);
+  for(const points of chains){
+    const routeLength=points.reduce((sum,p,k)=>k?sum+Math.hypot(p[0]-points[k-1][0],p[1]-points[k-1][1]):0,0);
+    if(routeLength>25)medianTrafficPaths.push({points,laneOffset:2.8,avenueName:avenue.name});
+    addMedianPalmsAlongPath(points,22);
+  }
+}
+// Segmentos sin pareja conservan su calzada sencilla: sólo las cuatro avenidas anteriores se dividen.
+for(let index=0;index<STREETS.length;index++){
+  if(pairedStreetIds.has(index))continue;
+  const [x1,z1,x2,z2,w]=STREETS[index],dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);
+  if(len<.5)continue;
   roadBoxes.push({x:(x1+x2)/2,y:.065,z:(z1+z2)/2,sx:w,sy:.08,sz:len+.08,ry:Math.atan2(dx,dz)});
 }
-// Cada eje emparejado genera exactamente DOS calzadas y UN camellón.
-for(const axis of dividedAxes) {
-  const [x1,z1,x2,z2,totalWidth]=axis;
-  const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);
-  if(len<4) continue;
+// Cada pareja de ejes genera dos calzadas y exactamente un camellón compartido.
+for(const axis of dividedAxes){
+  const [x1,z1,x2,z2,totalWidth]=axis,dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);
+  if(len<2)continue;
   const ux=dx/len,uz=dz/len,px=uz,pz=-ux,ry=Math.atan2(dx,dz);
-  const medianWidth=3.2;
-  const carriageWidth=Math.max(2.4,(totalWidth-medianWidth)/2);
-  const carriageOffset=(medianWidth+carriageWidth)/2;
-  const midX=(x1+x2)/2,midZ=(z1+z2)/2;
-  for(const side of [-1,1]) {
-    roadBoxes.push({
-      x:midX+px*side*carriageOffset,y:.065,z:midZ+pz*side*carriageOffset,
-      sx:carriageWidth,sy:.08,sz:len+.12,ry
-    });
+  const medianWidth=3.2,carriageWidth=Math.max(2.4,(totalWidth-medianWidth)/2);
+  const carriageOffset=medianWidth/2+carriageWidth/2,cx=(x1+x2)/2,cz=(z1+z2)/2;
+  for(const side of [-1,1]){
+    roadBoxes.push({x:cx+px*side*carriageOffset,y:.065,z:cz+pz*side*carriageOffset,sx:carriageWidth,sy:.08,sz:len+.22,ry});
   }
-  // Una única isla central continua. No se generan piezas por cada vía de origen.
-  medianCurbs.push({
-    x:midX,y:.16,z:midZ,sx:medianWidth+.28,sy:.24,sz:len+.06,ry,color:0xd5b96f
-  });
-  medianGrass.push({
-    x:midX,y:.295,z:midZ,sx:medianWidth,sy:.08,sz:len,ry
-  });
-  for(let d=8;d<len-4;d+=14) medianTreePos.push([x1+ux*d,z1+uz*d]);
+  medianCurbs.push({x:cx,y:.16,z:cz,sx:medianWidth+.28,sy:.24,sz:len+.28,ry,color:0xd5b96f});
+  medianGrass.push({x:cx,y:.295,z:cz,sx:medianWidth,sy:.08,sz:len+.20,ry});
 }
 // No se colocan losetas cuadradas en los cruces: las intersecciones quedan libres y el asfalto continuo.
 // Fase 1: primero se dibuja únicamente la calzada. Banquetas, guarniciones y camellones se activarán después de validar las calles.
@@ -931,11 +988,16 @@ function makeCar(color) {
   }
   return g;
 }
+const ACTIVE_TRAFFIC_PATHS = medianTrafficPaths.length
+  ? medianTrafficPaths.map(route => route.points)
+  : TRAFFIC_PATHS;
 for (let i = 0; i < 12; i++) {
-  const path = TRAFFIC_PATHS[i % TRAFFIC_PATHS.length];
+  const route = medianTrafficPaths.length ? medianTrafficPaths[i % medianTrafficPaths.length] : null;
+  const path = route ? route.points : TRAFFIC_PATHS[i % TRAFFIC_PATHS.length];
   const g = makeCar(carColors[Math.floor(rand() * carColors.length)]);
-  traffic.push({ g, path, seg: Math.floor(rand() * (path.length - 1)),
-    t: rand(), dir: i % 2 ? 1 : -1, speed: 12 + rand() * 5 });
+  traffic.push({ g, path, laneOffset: route?.laneOffset ?? 3.0,
+    seg: Math.floor(rand() * (path.length - 1)), t: rand(),
+    dir: i % 2 ? 1 : -1, speed: 12 + rand() * 5 });
 }
 
 // Topes en calles residenciales, botes y paradas
@@ -2253,7 +2315,7 @@ function loop() {
       const ul = Math.hypot(ux, uz) || 1;
       // Dos sentidos separados: cada vehículo permanece en su calzada.
       // dir=+1 usa un lado del recorrido; dir=-1 usa el contrario.
-      const lane = 3.0 * car.dir;
+      const lane = (car.laneOffset || 3.0) * car.dir;
       car.g.position.set(
         p0[0] + ux * car.t + (uz / ul) * lane, 0,
         p0[1] + uz * car.t - (ux / ul) * lane);
