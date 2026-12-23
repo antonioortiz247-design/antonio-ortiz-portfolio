@@ -76,6 +76,8 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 const $ = id => document.getElementById(id);
 const clamp = THREE.MathUtils.clamp;
+// Modo temporal de levantamiento: mostrar sólo terreno, calzadas y superficies de camellón.
+const ROAD_SURVEY_ONLY = true;
 const assetLoader=new GLTFLoader(), assetCache=new Map();
 const assetBase="https://raw.githubusercontent.com/kayquer/";
 function loadAsset(url){
@@ -425,10 +427,10 @@ for (const park of PARKS) {
   scene.add(mesh);
 }
 // Repaso final de calzada por encima de las superficies verdes: evita que los polígonos de parque tapen las calles.
-if (ROADWORK_PHASE >= 1) instancedBoxes(roadBoxes, mats.road, false, "receive");
+const roadSurveyAsphalt = ROADWORK_PHASE >= 1 ? instancedBoxes(roadBoxes, mats.road, false, "receive") : null;
 // Camellones centrales: una sola isla por eje de avenida emparejado.
-instancedBoxes(medianCurbs, M(0xd0aa45), false, "receive");
-instancedBoxes(medianGrass, M(0xb87558), false, "receive");
+const roadSurveyCurb = instancedBoxes(medianCurbs, M(0xd0aa45), false, "receive");
+const roadSurveyMedian = instancedBoxes(medianGrass, M(0xb87558), false, "receive");
 // Palmeras low-poly espaciadas dentro de los camellones, nunca sobre la calzada.
 for (const [x, z] of medianTreePos) {
   const palm = new THREE.Group();
@@ -991,7 +993,7 @@ function makeCar(color) {
 const ACTIVE_TRAFFIC_PATHS = medianTrafficPaths.length
   ? medianTrafficPaths.map(route => route.points)
   : TRAFFIC_PATHS;
-for (let i = 0; i < 12; i++) {
+for (let i = 0; i < (ROAD_SURVEY_ONLY ? 0 : 12); i++) {
   const route = medianTrafficPaths.length ? medianTrafficPaths[i % medianTrafficPaths.length] : null;
   const path = route ? route.points : TRAFFIC_PATHS[i % TRAFFIC_PATHS.length];
   const g = makeCar(carColors[Math.floor(rand() * carColors.length)]);
@@ -1031,7 +1033,7 @@ const pedestrians = [];
 {
   const shirtColors = [0xb8452f, 0x33566e, 0xe8b13c, 0x476b3a, 0x9b5f78, 0xe8e6da, 0x2f6f6a, 0xc4553b];
   const walkSegs = STREETS.filter(s => s[4] >= 5.4 && Math.hypot(s[2]-s[0], s[3]-s[1]) > 16);
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < (ROAD_SURVEY_ONLY ? 0 : 30); i++) {
     const seg = walkSegs[Math.floor(rand() * walkSegs.length)];
     const g = new THREE.Group(); scene.add(g);
     const shirt = shirtColors[Math.floor(rand() * shirtColors.length)];
@@ -1052,7 +1054,7 @@ const pedestrians = [];
   }
 }
 const pedestrianLooks=["crowd_spectator_man_blue_tshirt.glb","crowd_driver_woman_green_racing_suit.glb","crowd_marshal_man_orange_vest.glb"];
-for(let i=0;i<pedestrians.length;i++){
+if (!ROAD_SURVEY_ONLY) for(let i=0;i<pedestrians.length;i++){
   const ped=pedestrians[i], file=pedestrianLooks[i%pedestrianLooks.length];
   loadAsset(assetBase+"low-poly-characters-rigged-animated/main/models/"+file).then(gltf=>{
     const actor=makeAnimatedActor(gltf,1.66);
@@ -1406,7 +1408,7 @@ adjusterCar.visible = false; scene.add(adjusterCar);
 // Sustituye la carrocería provisional por el mismo Qualicoche de la landing.
 // Se carga al iniciar el juego, pero permanece oculto hasta que llega el ajustador.
 const adjusterFallback = adjusterCar.children.slice();
-loadAsset("https://raw.githubusercontent.com/antonioortiz247-design/QualitasTultitlan-/main/public/models/qualitas-prius.glb")
+if (!ROAD_SURVEY_ONLY) loadAsset("https://raw.githubusercontent.com/antonioortiz247-design/QualitasTultitlan-/main/public/models/qualitas-prius.glb")
   .then(gltf => {
     const model = gltf.scene.clone(true);
     model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -1564,7 +1566,7 @@ legs.concat(arms).forEach(o => { o.geometry = unitBox; });
 let playerMixer = null, playerActions = {}, activePlayerAction = null;
 const playerPlaceholder = player.children.slice();
 const playerLoader = new GLTFLoader();
-playerLoader.load(
+if (!ROAD_SURVEY_ONLY) playerLoader.load(
   "https://raw.githubusercontent.com/kayquer/low-poly-characters-rigged-animated/main/models/crowd_spectator_man_blue_tshirt.glb",
   gltf => {
     const model = gltf.scene;
@@ -1624,7 +1626,7 @@ const npcs = [
   npc("agente", "Agente Quálitas", QUALITAS.x - 4, QUALITAS.z + 7, 0x941b80, "agente")
 ];
 const storyLooks={lalo:"crowd_mechanic_man_navy_overalls.glb",lupita:"co_driver_fiona.glb",rios:"crowd_marshal_man_red_vest.glb",ines:"co_driver_ines.glb",chico:"crowd_spectator_man_blue_tshirt.glb",agente:"crowd_marshal_man_orange_vest.glb"};
-for(const person of npcs){
+if (!ROAD_SURVEY_ONLY) for(const person of npcs){
   loadAsset(assetBase+"low-poly-characters-rigged-animated/main/models/"+storyLooks[person.kind]).then(gltf=>{
     const actor=makeAnimatedActor(gltf);
     person.placeholder.forEach(o=>o.visible=false);
@@ -2195,6 +2197,18 @@ function cameraClearance(origin, desired) {
     }
   }
   return origin.clone().addScaledVector(camRay, allowed);
+}
+
+// Modo levantamiento: ocultar cualquier elemento que no sea asfalto o camellón.
+if (ROAD_SURVEY_ONLY) {
+  const roadSurveyKeep = new Set([floor, roadSurveyAsphalt, roadSurveyCurb, roadSurveyMedian].filter(Boolean));
+  let hiddenSceneObjects = 0;
+  for (const object of scene.children) {
+    if (roadSurveyKeep.has(object) || object.isLight) continue;
+    object.visible = false;
+    hiddenSceneObjects++;
+  }
+  console.info("[Valle Norte] Modo levantamiento vial activo: terreno, calzadas y camellones visibles; elementos de ambientación ocultos:", hiddenSceneObjects);
 }
 
 let mapTimer = 0, saveTimer = 0, minuteTimer = 0;
