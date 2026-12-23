@@ -276,7 +276,23 @@ for (const seg of STREETS) {
   const [x1, z1, x2, z2, w] = seg;
   const len = Math.hypot(x2 - x1, z2 - z1), ry = Math.atan2(x2 - x1, z2 - z1);
   const ux = (x2 - x1) / len, uz = (z2 - z1) / len, px = uz, pz = -ux;
-  roadBoxes.push({ x: (x1 + x2) / 2, y: .065, z: (z1 + z2) / 2, sx: w, sy: .08, sz: len + w * .22, ry });
+  // En avenidas anchas el asfalto NO ocupa el centro: se dibujan
+  // dos calzadas independientes y se reserva una franja física para el camellón.
+  if (w >= 9) {
+    const medianWidth = 2.4;
+    const carriageWidth = (w - medianWidth) / 2;
+    const carriageOffset = medianWidth / 2 + carriageWidth / 2;
+    for (const side of [-1, 1]) {
+      roadBoxes.push({
+        x: (x1 + x2) / 2 + px * side * carriageOffset,
+        y: .065,
+        z: (z1 + z2) / 2 + pz * side * carriageOffset,
+        sx: carriageWidth, sy: .08, sz: len + .22, ry
+      });
+    }
+  } else {
+    roadBoxes.push({ x: (x1 + x2) / 2, y: .065, z: (z1 + z2) / 2, sx: w, sy: .08, sz: len + w * .22, ry });
+  }
   // Línea amarilla continua en ambos bordes de la calzada, siguiendo cada curva.
   if (len > 2.2) for (const side of [-1, 1]) {
     edgeLines.push({
@@ -316,8 +332,8 @@ for (const seg of STREETS) {
       const cx = x1 + ux * (d + segLen / 2), cz = z1 + uz * (d + segLen / 2);
       const ex = x1 + ux * (d + segLen), ez = z1 + uz * (d + segLen);
       if (!clearOfRoads(cx, cz, seg) || !clearOfRoads(ex, ez, seg)) continue;
-      medianCurbs.push({ x: cx, y: .09, z: cz, sx: 1.75, sy: .2, sz: segLen, ry, color: 0x9aa0a0 });
-      medianGrass.push({ x: cx, y: .21, z: cz, sx: 1.38, sy: .16, sz: segLen - .15, ry });
+      medianCurbs.push({ x: cx, y: .09, z: cz, sx: 2.55, sy: .2, sz: segLen, ry, color: 0x9aa0a0 });
+      medianGrass.push({ x: cx, y: .21, z: cz, sx: 2.22, sy: .16, sz: segLen - .15, ry });
       // Bordes amarillos interiores: separan la única calzada de cada sentido del camellón.
       for (const side of [-1, 1]) {
         edgeLines.push({
