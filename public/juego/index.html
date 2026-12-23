@@ -2185,19 +2185,46 @@ function interact() {
   else interactProp(n.item.id);
 }
 const keys = {};
+let lastSpaceTap = 0, verticalVelocity = 0, creativeMode = false;
+const SPACE_DOUBLE_TAP_MS = 320, JUMP_SPEED = 7.8, GRAVITY = 22, CREATIVE_SPEED = 10;
 addEventListener("keydown", e => {
-  keys[e.key.toLowerCase()] = true;
-  if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key)) e.preventDefault();
-  if (e.key.toLowerCase() === "e") interact();
-  if (e.key.toLowerCase() === "j") journal();
-  if (e.key.toLowerCase() === "g" && $("hud").style.display === "block") { e.preventDefault(); toggleGps(); }
+  const key = e.key.toLowerCase();
+  if (e.code === "Space") {
+    e.preventDefault();
+    if (!keys.space && !e.repeat) {
+      const now = Date.now();
+      if (now - lastSpaceTap <= SPACE_DOUBLE_TAP_MS && $("hud").style.display === "block" && !carState.driving) {
+        creativeMode = !creativeMode;
+        verticalVelocity = 0;
+        lastSpaceTap = 0;
+        $("hint").textContent = creativeMode
+          ? "MODO CREATIVO · Mantén ESPACIO para subir · SHIFT para bajar · Doble ESPACIO para salir"
+          : "MODO NORMAL · Gravedad activada · ESPACIO para saltar";
+      } else {
+        lastSpaceTap = now;
+        if (!creativeMode && $("hud").style.display === "block" && !carState.driving && player.position.y <= .03) {
+          verticalVelocity = JUMP_SPEED;
+        }
+      }
+    }
+    keys.space = true;
+    return;
+  }
+  keys[key] = true;
+  if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)) e.preventDefault();
+  if (key === "e") interact();
+  if (key === "j") journal();
+  if (key === "g" && $("hud").style.display === "block") { e.preventDefault(); toggleGps(); }
   if (e.key === "Escape") {
     if ($("gps").style.display === "grid") toggleGps(false);
     else if ($("pause").style.display === "grid") $("pause").style.display = "none";
     else pauseGame();
   }
 });
-addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+addEventListener("keyup", e => {
+  if (e.code === "Space") { keys.space = false; return; }
+  keys[e.key.toLowerCase()] = false;
+});
 function journal() {
   if ($("hud").style.display !== "block") return;
   $("journalContent").innerHTML =
@@ -2517,6 +2544,24 @@ function loop() {
       yaw = carState.ry;
       camYaw = dampAngle(camYaw, carState.ry, 2.6, dt);
       $("hint").textContent = "Manejando a " + Math.round(Math.abs(carState.speed) * 3.2) + " km/h · W/S acelerar y frenar · A/D girar · E bajar";
+    }
+    // Salto y vuelo creativo: doble toque en ESPACIO alterna el modo.
+    if (!carState.driving) {
+      if (creativeMode) {
+        const verticalInput = (keys.space ? 1 : 0) - (keys.shift ? 1 : 0);
+        player.position.y = clamp(player.position.y + verticalInput * CREATIVE_SPEED * dt, 0, 120);
+        verticalVelocity = 0;
+      } else {
+        verticalVelocity -= GRAVITY * dt;
+        player.position.y = Math.max(0, player.position.y + verticalVelocity * dt);
+        if (player.position.y <= 0) {
+          player.position.y = 0;
+          verticalVelocity = 0;
+        }
+      }
+    } else {
+      player.position.y = 0;
+      verticalVelocity = 0;
     }
     const forwardInput = carState.driving ? 0 : (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - joy.y;
     const strafeInput = carState.driving ? 0 : (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + joy.x;
