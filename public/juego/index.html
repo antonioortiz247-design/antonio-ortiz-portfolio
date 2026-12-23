@@ -499,7 +499,7 @@ for(const axis of dividedAxes){
 }
 // No se colocan losetas cuadradas en los cruces: las intersecciones quedan libres y el asfalto continuo.
 // Fase 1: primero se dibuja únicamente la calzada. Banquetas, guarniciones y camellones se activarán después de validar las calles.
-const ROADWORK_PHASE = 1;
+const ROADWORK_PHASE = 2;
 // La pintura vial se incorpora en la fase final; por ahora no se dibujan líneas.
 if (ROADWORK_PHASE >= 2) {
   instancedBoxes(walkBoxes, mats.walk, false, "receive");
@@ -786,7 +786,7 @@ for (const seg of STREETS) {
   }
 }
 // Fase de obra vial: se ocultan temporalmente viviendas y comercios para revisar el trazado.
-const ROADWORK_MODE = true;
+const ROADWORK_MODE = false;
 if (!ROADWORK_MODE) {
 instancedBoxes(bodies, M(0xffffff), true);
 instancedBoxes(roofs, mats.roof, true);
@@ -1201,16 +1201,19 @@ function makeCar(color) {
   }
   return g;
 }
-const ACTIVE_TRAFFIC_PATHS = medianTrafficPaths.length
-  ? medianTrafficPaths.map(route => route.points)
-  : TRAFFIC_PATHS;
-for (let i = 0; i < (ROAD_SURVEY_ONLY ? 0 : 12); i++) {
-  const route = medianTrafficPaths.length ? medianTrafficPaths[i % medianTrafficPaths.length] : null;
-  const path = route ? route.points : TRAFFIC_PATHS[i % TRAFFIC_PATHS.length];
+const STREET_TRAFFIC_ROUTES = ROAD_SURVEY_STREETS
+  .filter(seg => seg[4] >= 5.0 && Math.hypot(seg[2]-seg[0], seg[3]-seg[1]) >= 24)
+  .map(seg => ({
+    points: [[seg[0], seg[1]], [seg[2], seg[3]]],
+    laneOffset: Math.max(.65, Math.min(3.0, seg[4] / 2 - 1.05))
+  }));
+const ACTIVE_TRAFFIC_ROUTES = medianTrafficPaths.length ? medianTrafficPaths : STREET_TRAFFIC_ROUTES;
+for (let i = 0; i < Math.min(12, ACTIVE_TRAFFIC_ROUTES.length); i++) {
+  const route = ACTIVE_TRAFFIC_ROUTES[i];
+  const path = route.points;
   const g = makeCar(carColors[Math.floor(rand() * carColors.length)]);
-  traffic.push({ g, path, laneOffset: route?.laneOffset ?? 3.0,
-    seg: Math.floor(rand() * (path.length - 1)), t: rand(),
-    dir: i % 2 ? 1 : -1, speed: 12 + rand() * 5 });
+  traffic.push({ g, path, laneOffset: route.laneOffset ?? 1.0,
+    seg: 0, t: rand(), dir: i % 2 ? 1 : -1, speed: 12 + rand() * 5 });
 }
 
 // Topes en calles residenciales, botes y paradas
