@@ -2229,7 +2229,9 @@ function loop() {
       const p0 = car.path[car.seg], p1 = car.path[car.seg + 1];
       const ux = (p1[0] - p0[0]), uz = (p1[1] - p0[1]);
       const ul = Math.hypot(ux, uz) || 1;
-      const lane = 2.7 * car.dir;
+      // Dos sentidos separados: cada vehículo permanece en su calzada.
+      // dir=+1 usa un lado del recorrido; dir=-1 usa el contrario.
+      const lane = 2.85 * car.dir;
       car.g.position.set(
         p0[0] + ux * car.t + (uz / ul) * lane, 0,
         p0[1] + uz * car.t - (ux / ul) * lane);
