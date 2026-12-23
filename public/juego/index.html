@@ -316,7 +316,7 @@ function buildMedianTrafficChains(axes,maxGap=30) {
         const axis=axes[k],near=reverse?[axis[2],axis[3]]:[axis[0],axis[1]],far=reverse?[axis[0],axis[1]]:[axis[2],axis[3]];
         const gap=Math.hypot(tail[0]-near[0],tail[1]-near[1]);if(gap>maxGap)continue;
         const vx=far[0]-near[0],vz=far[1]-near[1],vl=Math.hypot(vx,vz)||1;
-        const dot=(tx*vx+tz*vz)/(tl*vl);if(dot<.35)continue;
+        const dot=(tx*vx+tz*vz)/(tl*vl);if(dot<.15)continue;
         const score=gap+(1-dot)*maxGap*.35;
         if(score<bestScore){bestScore=score;best={k,far};}
       }
@@ -380,10 +380,10 @@ for(const avenue of MEDIAN_AVENUES) {
     const axis=midpointAxis(pair);
     avenueAxes.push(axis);dividedAxes.push({...axis,avenueName:avenue.name});
   }
-  const chains=buildMedianTrafficChains(avenueAxes,30);
+  const chains=buildMedianTrafficChains(avenueAxes,40);
   for(const points of chains){
     const routeLength=points.reduce((sum,p,k)=>k?sum+Math.hypot(p[0]-points[k-1][0],p[1]-points[k-1][1]):0,0);
-    if(routeLength>25)medianTrafficPaths.push({points,laneOffset:2.8,avenueName:avenue.name});
+    if(routeLength>40)medianTrafficPaths.push({points,laneOffset:2.8,avenueName:avenue.name});
     addMedianPalmsAlongPath(points,22);
   }
 }
