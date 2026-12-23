@@ -269,6 +269,22 @@ scene.add(floor);
 // Geometría vial reconstruida: primero calzadas y camellones; señalización y banquetas quedan para fases posteriores.
 // RED VIAL RECONSTRUIDA DESDE LOS EJES: agrupa trazos paralelos duplicados antes de dibujar.
 // Red vial por corredores identificados en el plano: sólo estas cuatro avenidas llevan camellón.
+// Predio comercial compartido: los pasillos interiores de estacionamiento no son calles.
+const SHARED_RETAIL_PARCEL = [[-178,194],[-106,194],[-106,239],[-130,250],[-178,248]];
+function pointInSharedRetailParcel(x,z) {
+  let inside=false;
+  for(let i=0,j=SHARED_RETAIL_PARCEL.length-1;i<SHARED_RETAIL_PARCEL.length;j=i++) {
+    const [xi,zi]=SHARED_RETAIL_PARCEL[i],[xj,zj]=SHARED_RETAIL_PARCEL[j];
+    if((zi>z)!==(zj>z) && x<(xj-xi)*(z-zi)/(zj-zi)+xi) inside=!inside;
+  }
+  return inside;
+}
+function isSharedRetailParking(seg) {
+  const [x1,z1,x2,z2,width]=seg;
+  if(width>4.1) return false;
+  return pointInSharedRetailParcel((x1+x2)/2,(z1+z2)/2);
+}
+const ROAD_SURVEY_STREETS=STREETS.filter(seg=>!isSharedRetailParking(seg));
 const roadBoxes = [], edgeLines = [], walkBoxes = [], curbBoxes = [], medianCurbs = [], medianGrass = [], medianTreePos = [], roadJoinSegments = [];
 const medianTrafficPaths = [];
 const MEDIAN_AVENUES = [
@@ -359,7 +375,7 @@ function addMedianPalmsAlongPath(points,spacing=22) {
 }
 const pairedStreetIds=new Set(),dividedAxes=[];
 for(const avenue of MEDIAN_AVENUES) {
-  const candidates=STREETS.map((seg,index)=>({seg,index})).filter(({seg})=>{
+  const candidates=ROAD_SURVEY_STREETS.map((seg,index)=>({seg,index})).filter(({seg})=>{
     const mx=(seg[0]+seg[2])/2,mz=(seg[1]+seg[3])/2,dx=mx-avenue.x,dz=mz-avenue.z;
     const along=dx*Math.sin(avenue.angle)+dz*Math.cos(avenue.angle);
     const across=dx*Math.cos(avenue.angle)-dz*Math.sin(avenue.angle);
@@ -390,9 +406,9 @@ for(const avenue of MEDIAN_AVENUES) {
   }
 }
 // Segmentos sin pareja conservan su calzada sencilla: sólo las cuatro avenidas anteriores se dividen.
-for(let index=0;index<STREETS.length;index++){
+for(let index=0;index<ROAD_SURVEY_STREETS.length;index++){
   if(pairedStreetIds.has(index))continue;
-  const [x1,z1,x2,z2,w]=STREETS[index],dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);
+  const [x1,z1,x2,z2,w]=ROAD_SURVEY_STREETS[index],dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);
   if(len<.5)continue;
   roadBoxes.push({x:(x1+x2)/2,y:.065,z:(z1+z2)/2,sx:w,sy:.08,sz:len+.08,ry:Math.atan2(dx,dz)});
   roadJoinSegments.push({x1,z1,x2,z2,width:w});
@@ -436,37 +452,73 @@ const roadSurveyAsphalt = ROADWORK_PHASE >= 1 ? instancedBoxes(roadBoxes, mats.r
 
 // Uniones de pavimento para curvas, esquinas, cruces y glorietas.
 function buildRoadJunctionMesh(segments) {
-  const nodes=[], tolerance=1.45;
-  for (const seg of segments) {
-    for (const point of [[seg.x1,seg.z1],[seg.x2,seg.z2]]) {
-      const x=point[0], z=point[1];
-      let match=null, best=tolerance;
-      for (const node of nodes) {
-        const d=Math.hypot(node.x-x,node.z-z);
-        if (d<best) { best=d; match=node; }
+  const cell=1.0, snapTolerance=.85, grid=new Map(), nodes=[];
+  const cellKey=(x,z)=>Math.floor(x/cell)+","+Math.floor(z/cell);
+  for(const seg of segments) {
+    const dx=seg.x2-seg.x1,dz=seg.z2-seg.z1,len=Math.hypot(dx,dz);
+    if(len<.2) continue;
+    const ux=dx/len,uz=dz/len;
+    for(const end of [0,1]) {
+      const x=end?seg.x2:seg.x1,z=end?seg.z2:seg.z1;
+      let match=null,best=snapTolerance;
+      const gx=Math.floor(x/cell),gz=Math.floor(z/cell);
+      for(let ox=-1;ox<=1;ox++) for(let oz=-1;oz<=1;oz++) {
+        const bucket=grid.get((gx+ox)+","+(gz+oz));
+        if(!bucket)continue;
+        for(const node of bucket) {
+          const d=Math.hypot(node.x-x,node.z-z);
+          if(d<best){best=d;match=node;}
+        }
       }
-      if (match) {
+      const branch={dx:end?-ux:ux,dz:end?-uz:uz,half:seg.width/2};
+      if(match) {
         match.x=(match.x*match.count+x)/(match.count+1);
         match.z=(match.z*match.count+z)/(match.count+1);
-        match.count++;
-        match.radius=Math.max(match.radius,seg.width/2);
-      } else nodes.push({x,z,count:1,radius:seg.width/2});
+        match.count++; match.branches.push(branch);
+        match.radius=Math.max(match.radius,branch.half);
+      } else {
+        const node={x,z,count:1,branches:[branch],radius:branch.half};
+        nodes.push(node);
+        const key=cellKey(x,z); if(!grid.has(key))grid.set(key,[]);
+        grid.get(key).push(node);
+      }
     }
   }
-  const joins=nodes.filter(n=>n.count>=2);
-  if (!joins.length) return null;
-  const mesh=new THREE.InstancedMesh(new THREE.CircleGeometry(1,24),mats.road,joins.length);
-  joins.forEach((n,i)=>{
-    dummy.position.set(n.x,.109,n.z);
-    dummy.rotation.set(-Math.PI/2,0,0);
-    dummy.scale.set(n.radius+.10,n.radius+.10,1);
-    dummy.updateMatrix();
-    mesh.setMatrixAt(i,dummy.matrix);
-  });
-  dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1);
-  mesh.instanceMatrix.needsUpdate=true;
-  mesh.receiveShadow=true;
-  scene.add(mesh);
+  const positions=[],indices=[];
+  for(const node of nodes) {
+    if(node.branches.length<2)continue;
+    const corners=[];
+    for(const b of node.branches) {
+      const px=-b.dz,pz=b.dx,h=b.half,reach=Math.min(h,Math.max(.65,h*.72));
+      corners.push(
+        [node.x+px*h,node.z+pz*h],
+        [node.x-px*h,node.z-pz*h],
+        [node.x+b.dx*reach+px*h,node.z+b.dz*reach+pz*h],
+        [node.x+b.dx*reach-px*h,node.z+b.dz*reach-pz*h]
+      );
+    }
+    corners.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    const cross=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+    const lower=[];
+    for(const p of corners){while(lower.length>=2&&cross(lower[lower.length-2],lower[lower.length-1],p)<=0)lower.pop();lower.push(p);}
+    const upper=[];
+    for(let i=corners.length-1;i>=0;i--){const p=corners[i];while(upper.length>=2&&cross(upper[upper.length-2],upper[upper.length-1],p)<=0)upper.pop();upper.push(p);}
+    lower.pop();upper.pop();
+    const hull=lower.concat(upper);
+    if(hull.length<3)continue;
+    const center=[hull.reduce((a,p)=>a+p[0],0)/hull.length,hull.reduce((a,p)=>a+p[1],0)/hull.length];
+    const base=positions.length/3;
+    positions.push(center[0],.111,center[1]);
+    for(const p of hull)positions.push(p[0],.111,p[1]);
+    for(let i=0;i<hull.length;i++)indices.push(base,base+1+i,base+1+((i+1)%hull.length));
+  }
+  if(!indices.length)return null;
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const mesh=new THREE.Mesh(geometry,mats.road);
+  mesh.receiveShadow=true; mesh.renderOrder=2; scene.add(mesh);
   return mesh;
 }
 const roadSurveyJunctions=buildRoadJunctionMesh(roadJoinSegments);
@@ -474,53 +526,41 @@ const roadSurveyJunctions=buildRoadJunctionMesh(roadJoinSegments);
 // Nombres de las calles pintados sobre el pavimento como rótulos de levantamiento.
 const roadSurveyLabels=[];
 function addRoadSurfaceLabel(name,x,z,preferredAngle) {
-  let nearest=null, best=Infinity;
-  for (const seg of STREETS) {
-    const dx=seg[2]-seg[0], dz=seg[3]-seg[1];
-    const t=clamp(((x-seg[0])*dx+(z-seg[1])*dz)/(dx*dx+dz*dz||1),0,1);
-    const px=seg[0]+dx*t, pz=seg[1]+dz*t, d=Math.hypot(x-px,z-pz);
-    if (d<best) { best=d; nearest={x:px,z:pz,dx,dz}; }
+  let best=null,bestScore=Infinity;
+  for(const seg of ROAD_SURVEY_STREETS) {
+    const dx=seg[2]-seg[0],dz=seg[3]-seg[1],len2=dx*dx+dz*dz;
+    if(len2<16)continue;
+    const t=clamp(((x-seg[0])*dx+(z-seg[1])*dz)/len2,0,1);
+    const px=seg[0]+dx*t,pz=seg[1]+dz*t;
+    const heading=Math.atan2(dx,dz);
+    const angleError=preferredAngle===undefined?0:Math.acos(Math.min(1,Math.abs(Math.cos(heading-preferredAngle))));
+    const distance=Math.hypot(x-px,z-pz);
+    const score=distance+angleError*12;
+    if(score<bestScore){bestScore=score;best={x:px,z:pz,dx,dz,width:seg[4],len:Math.sqrt(len2),t,angleError,distance};}
   }
-  if (!nearest || best>12) return;
-  let dx=nearest.dx, dz=nearest.dz;
-  if (preferredAngle!==undefined && Math.abs(Math.cos(preferredAngle-Math.atan2(dx,dz)))>.75) {
-    dx=Math.sin(preferredAngle); dz=Math.cos(preferredAngle);
-  }
-  const length=Math.hypot(dx,dz)||1;
-  dx/=length; dz/=length;
-  let yaw=Math.atan2(-dz,dx);
-  if (yaw>Math.PI/2 || yaw< -Math.PI/2) yaw+=Math.PI;
-  const canvas=document.createElement("canvas");
-  canvas.width=1024; canvas.height=128;
+  if(!best||best.distance>8||best.angleError>.42)return;
+  const t=clamp(best.t,.28,.72);
+  const px=best.x+best.dx*(t-best.t),pz=best.z+best.dz*(t-best.t);
+  let dx=best.dx,bz=best.dz;
+  let length=Math.hypot(dx,bz)||1;dx/=length;bz/=length;
+  let yaw=Math.atan2(-bz,dx);
+  const canvas=document.createElement("canvas");canvas.width=2048;canvas.height=256;
   const ctx=canvas.getContext("2d");
-  let fontSize=54;
-  ctx.textAlign="center"; ctx.textBaseline="middle";
-  do {
-    ctx.font="900 "+fontSize+"px Arial";
-    if (ctx.measureText(name).width<970) break;
-    fontSize-=2;
-  } while (fontSize>28);
-  ctx.lineJoin="round"; ctx.strokeStyle="rgba(8,13,16,.96)"; ctx.lineWidth=13;
-  ctx.strokeText(name,512,65);
-  ctx.fillStyle="rgba(255,255,245,.98)";
-  ctx.fillText(name,512,65);
-  const texture=new THREE.CanvasTexture(canvas);
-  texture.colorSpace=THREE.SRGBColorSpace;
+  let fontSize=78;ctx.textAlign="center";ctx.textBaseline="middle";
+  do {ctx.font="900 "+fontSize+"px Arial";if(ctx.measureText(name).width<1870)break;fontSize-=2;}while(fontSize>28);
+  ctx.lineJoin="round";ctx.strokeStyle="rgba(8,13,16,.96)";ctx.lineWidth=17;
+  ctx.strokeText(name,1024,130);
+  ctx.fillStyle="rgba(255,255,245,.98)";ctx.fillText(name,1024,130);
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
   texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-  const width=clamp(ctx.measureText(name).width/54*1.12,9,25);
-  const height=width*canvas.height/canvas.width;
-  const mesh=new THREE.Mesh(
-    new THREE.PlaneGeometry(width,height),
-    new THREE.MeshBasicMaterial({
-      map:texture, transparent:true, depthWrite:false, side:THREE.DoubleSide,
-      polygonOffset:true, polygonOffsetFactor:-2
-    })
-  );
-  mesh.position.set(nearest.x,.137,nearest.z);
-  mesh.rotation.set(-Math.PI/2,yaw,0);
-  mesh.renderOrder=4;
-  scene.add(mesh);
-  roadSurveyLabels.push(mesh);
+  const worldLength=clamp(best.width*3.1,9,16.5);
+  const worldHeight=worldLength*canvas.height/canvas.width;
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(worldLength,worldHeight),
+    new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3}));
+  const layFlat=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-Math.PI/2);
+  const alignRoad=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw);
+  mesh.quaternion.copy(alignRoad).multiply(layFlat);
+  mesh.position.set(px,.139,pz);mesh.renderOrder=4;scene.add(mesh);roadSurveyLabels.push(mesh);
 }
 const roadNameLabels=Object.entries(STREET_SIGNS)
   .filter(([name])=>name!=="Circuito San Pablo")
