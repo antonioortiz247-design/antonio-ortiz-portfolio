@@ -76,8 +76,25 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 const $ = id => document.getElementById(id);
 const clamp = THREE.MathUtils.clamp;
+function showStartupError(error) {
+  console.error("[Valle Norte] Error de inicio:", error);
+  const card = document.querySelector("#start .card");
+  if (!card) return;
+  let notice = document.getElementById("startError");
+  if (!notice) {
+    notice = document.createElement("p");
+    notice.id = "startError";
+    notice.setAttribute("role", "alert");
+    notice.style.cssText = "margin:12px 0 0;padding:10px 12px;border:1px solid #b75f62;border-radius:8px;color:#ffd2ca;font-size:12px;line-height:1.45;overflow-wrap:anywhere";
+    card.appendChild(notice);
+  }
+  const detail = error && (error.message || error.reason?.message || error.reason);
+  notice.textContent = "No se pudo iniciar el mundo. " + (detail ? String(detail) : "Revisa la conexión y recarga la página.");
+}
+window.addEventListener("error", event => showStartupError(event.error || event.message));
+window.addEventListener("unhandledrejection", event => showStartupError(event.reason));
 // Modo temporal de levantamiento: mostrar sólo terreno, calzadas y superficies de camellón.
-const ROAD_SURVEY_ONLY = true;
+const ROAD_SURVEY_ONLY = false;
 const assetLoader=new GLTFLoader(), assetCache=new Map();
 const assetBase="https://raw.githubusercontent.com/kayquer/";
 function loadAsset(url){
@@ -226,22 +243,46 @@ function rand() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294
 // de edificio, se usa esa huella.
 // Red vial OSM del CP 54987: geometría simplificada y proyectada desde export.geojson.
 // Origen: Parque Gladiolas; 1 unidad jugable ≈ 2.9 m.
-const encodedRoadParts = await Promise.all(
-  ["./roads-54987-prefix.txt", "./roads-54987.txt", "./roads-54987-last.txt"].map(path =>
-    fetch(new URL(path, import.meta.url)).then(r => {
-      if (!r.ok) throw new Error("No se pudo cargar la red vial OSM");
-      return r.text();
+const ROAD_BOUNDS = { minX: -365, maxX: 1140, minZ: -490, maxZ: 530 };
+const FALLBACK_STREETS = [
+  [-160,30,145,30,9],[-160,30,-160,205,6],[-160,205,-10,205,6],
+  [-10,30,-10,-170,7],[-10,-170,220,-170,7],[220,-170,220,205,6],
+  [220,205,470,205,8],[145,30,145,205,6]
+];
+let roadDataLoaded = false;
+let ROAD_NETWORK = { bounds: ROAD_BOUNDS, streets: FALLBACK_STREETS };
+try {
+  const encodedRoadParts = await Promise.all(
+    ["./roads-54987-prefix.txt", "./roads-54987.txt", "./roads-54987-last.txt"].map(async path => {
+      const response = await fetch(new URL(path, import.meta.url), { cache: "no-store" });
+      if (!response.ok) throw new Error("No se pudo cargar " + path + " (" + response.status + ")");
+      return (await response.text()).trim();
     })
-  )
-);
-const ROAD_NETWORK = await (async () => {
+  );
   const encoded = encodedRoadParts.join("");
-  const normalized = encoded.trim().replace(/=+$/, "");
-  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
-  const bytes = Uint8Array.from(atob(padded), c => c.charCodeAt(0));
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-  return JSON.parse(await new Response(stream).text());
-})();
+  if (!encoded || encoded.length % 4 !== 0) throw new Error("La red vial está incompleta.");
+  const compressedBytes = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
+  const decompressed = new Blob([compressedBytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const packed = new Uint8Array(await new Response(decompressed).arrayBuffer());
+  if (packed.length % 9 !== 0) throw new Error("La geometría vial está dañada.");
+  const view = new DataView(packed.buffer, packed.byteOffset, packed.byteLength);
+  const streets = [];
+  let previousX = 0, previousZ = 0;
+  for (let offset = 0; offset < packed.length; offset += 9) {
+    previousX += view.getInt16(offset, true);
+    previousZ += view.getInt16(offset + 2, true);
+    const x2 = previousX + view.getInt16(offset + 4, true);
+    const z2 = previousZ + view.getInt16(offset + 6, true);
+    const width = view.getUint8(offset + 8) / 10;
+    streets.push([previousX / 10, previousZ / 10, x2 / 10, z2 / 10, width]);
+  }
+  if (streets.length < 1000) throw new Error("La red vial llegó incompleta.");
+  ROAD_NETWORK = { bounds: ROAD_BOUNDS, streets };
+  roadDataLoaded = true;
+  console.info("[Valle Norte] Red vial OSM cargada:", streets.length, "segmentos.");
+} catch (error) {
+  console.error("[Valle Norte] Se usará una red vial de respaldo:", error);
+}
 const BOUNDS = ROAD_NETWORK.bounds;
 // [x1, z1, x2, z2, ancho]
 const STREETS = ROAD_NETWORK.streets;
