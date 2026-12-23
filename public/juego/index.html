@@ -248,7 +248,7 @@ let roadDataLoaded = false;
 let ROAD_NETWORK;
 try {
   const encodedRoadParts = await Promise.all(
-    ["/juego/roads-54987-1.txt", "/juego/roads-54987-2.txt", "/juego/roads-54987-3.txt", "/juego/roads-54987-4.txt", "/juego/roads-54987-5.txt", "/juego/roads-54987-6.txt", "/juego/roads-54987-7.txt", "/juego/roads-54987-8.txt"].map(async path => {
+    ["/juego/roads-54987-1.txt", "/juego/roads-54987-2.txt", "/juego/roads-54987-3.txt", "/juego/roads-54987-4.txt", "/juego/roads-54987-5.txt", "/juego/roads-54987-6.txt"].map(async path => {
       const response = await fetch(new URL(path, import.meta.url), { cache: "no-store" });
       if (!response.ok) throw new Error("No se pudo cargar " + path + " (" + response.status + ")");
       return (await response.text()).trim();
