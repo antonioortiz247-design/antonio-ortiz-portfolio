@@ -353,6 +353,17 @@ if (ROADWORK_PHASE >= 2) {
   instancedBoxes(walkBoxes, mats.walk, false, "receive");
   instancedBoxes(curbBoxes, M(0xffffff), true, "receive");
 }
+// Parques reales con su forma
+for (const park of PARKS) {
+  const shape = new THREE.Shape();
+  park.pts.forEach(([x, z], i) => i ? shape.lineTo(x, -z) : shape.moveTo(x, -z));
+  const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape),
+    park.kind === "pitch" || park.kind === "sports_centre" ? mats.field : M(0x5d8455));
+  mesh.rotation.x = -Math.PI / 2; mesh.position.y = .02; mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+// Repaso final de calzada por encima de las superficies verdes: evita que los polígonos de parque tapen las calles.
+if (ROADWORK_PHASE >= 1) instancedBoxes(roadBoxes, mats.road, false, "receive");
 // Camellones centrales de avenidas anchas: se activan ahora, sin activar banquetas.
 instancedBoxes(medianCurbs, M(0x9a9e9b), false, "receive");
 instancedBoxes(medianGrass, M(0x66834e), false, "receive");
@@ -375,17 +386,7 @@ for (const [x, z] of medianTreePos) {
   scene.add(palm);
 }
 
-// Parques reales con su forma
-for (const park of PARKS) {
-  const shape = new THREE.Shape();
-  park.pts.forEach(([x, z], i) => i ? shape.lineTo(x, -z) : shape.moveTo(x, -z));
-  const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape),
-    park.kind === "pitch" || park.kind === "sports_centre" ? mats.field : M(0x5d8455));
-  mesh.rotation.x = -Math.PI / 2; mesh.position.y = .02; mesh.receiveShadow = true;
-  scene.add(mesh);
-}
-// Repaso final de calzada por encima de las superficies verdes: evita que los polígonos de parque tapen las calles.
-if (ROADWORK_PHASE >= 1) instancedBoxes(roadBoxes, mats.road, false, "receive");
+
 
 // Casas: huellas reales de OSM + frente de calle donde no hay huella
 const houseColors = [0xf0e3c8, 0xe8b48c, 0xd98f6a, 0xa9bc9b, 0x93b5bd, 0xe6cf8f, 0xdfa9a0, 0xf4efe4, 0xc4d2c0, 0xe0a878];
