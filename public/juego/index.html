@@ -264,7 +264,7 @@ scene.add(floor);
 // Cada tramo se valida contra TODAS las demás vialidades: si un pedazo de
 // banqueta o camellón caería sobre otro arroyo (crucero, curva o calle
 // paralela), ese pedazo simplemente no se dibuja.
-const roadBoxes = [], walkBoxes = [], curbBoxes = [], medianCurbs = [], medianGrass = [], medianTreePos = [];
+const roadBoxes = [], edgeLines = [], walkBoxes = [], curbBoxes = [], medianCurbs = [], medianGrass = [], medianTreePos = [];
 function clearOfRoads(x, z, own) {
   for (const o of STREETS) {
     if (o === own) continue;
@@ -277,6 +277,14 @@ for (const seg of STREETS) {
   const len = Math.hypot(x2 - x1, z2 - z1), ry = Math.atan2(x2 - x1, z2 - z1);
   const ux = (x2 - x1) / len, uz = (z2 - z1) / len, px = uz, pz = -ux;
   roadBoxes.push({ x: (x1 + x2) / 2, y: .065, z: (z1 + z2) / 2, sx: w, sy: .08, sz: len + w * .22, ry });
+  // Línea amarilla continua en ambos bordes de la calzada, siguiendo cada curva.
+  if (len > 2.2) for (const side of [-1, 1]) {
+    edgeLines.push({
+      x: (x1 + x2) / 2 + px * side * (w / 2 - .24),
+      y: .119, z: (z1 + z2) / 2 + pz * side * (w / 2 - .24),
+      sx: .13, sy: .018, sz: len + .08, ry
+    });
+  }
   if (w >= 5.4 && len > 4.5) for (const side of [-1, 1]) {
     // Banqueta continua en módulos solapados ligeramente para evitar juntas visibles.
     // Se acerca a las esquinas y se recorta donde cruza otra calle.
@@ -317,13 +325,31 @@ for (const seg of STREETS) {
 // No se colocan losetas cuadradas en los cruces: las intersecciones quedan libres y el asfalto continuo.
 // Fase 1: primero se dibuja únicamente la calzada. Banquetas, guarniciones y camellones se activarán después de validar las calles.
 const ROADWORK_PHASE = 1;
+instancedBoxes(edgeLines, M(0xe3bd35), false, "none");
 if (ROADWORK_PHASE >= 2) {
   instancedBoxes(walkBoxes, mats.walk, false, "receive");
   instancedBoxes(curbBoxes, M(0xffffff), true, "receive");
 }
-if (ROADWORK_PHASE >= 3) {
-  instancedBoxes(medianCurbs, M(0xffffff), false, "receive");
-  instancedBoxes(medianGrass, M(0x5d8455), false, "receive");
+// Camellones centrales de avenidas anchas: se activan ahora, sin activar banquetas.
+instancedBoxes(medianCurbs, M(0x9a9e9b), false, "receive");
+instancedBoxes(medianGrass, M(0x66834e), false, "receive");
+// Palmeras low-poly espaciadas dentro de los camellones, nunca sobre la calzada.
+for (const [x, z] of medianTreePos) {
+  const palm = new THREE.Group();
+  palm.position.set(x, .29, z);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.10, .19, 4.0, 6), M(0x8b6845));
+  trunk.position.y = 2; trunk.rotation.z = -.07; palm.add(trunk);
+  const crownY = 4.0;
+  for (let k = 0; k < 8; k++) {
+    const a = k * Math.PI / 4;
+    const leaf = new THREE.Mesh(new THREE.ConeGeometry(.17, 2.35, 5), M(k % 2 ? 0x39764a : 0x4c8952));
+    leaf.position.set(Math.cos(a) * .78, crownY - .28, Math.sin(a) * .78);
+    leaf.rotation.z = -Math.PI / 2.55;
+    leaf.rotation.y = -a;
+    leaf.scale.set(1, 1, .55);
+    palm.add(leaf);
+  }
+  scene.add(palm);
 }
 
 // Parques reales con su forma
@@ -661,27 +687,25 @@ instancedBoxes(treePos.map(([x, z]) => ({ x, y: .9, z, sx: .3, sy: 1.8, sz: .3 }
 }
 
 // ---------- Detalle urbano ----------
-// Marcas viales de la primera etapa: línea central discontinua sólo en vialidades anchas.
+// Marcas centrales discontinuas en calles y avenidas; se interrumpen en cada tramo corto para evitar cruces confusos.
 {
   const dashes = [];
   for (const [x1, z1, x2, z2, w] of STREETS) {
-    if (w < 7.5) continue;
     const len = Math.hypot(x2 - x1, z2 - z1);
-    if (len < 5) continue;
+    if (len < 5 || w >= 9) continue; // Las avenidas con camellón separan sentidos físicamente.
     const ux = (x2 - x1) / len, uz = (z2 - z1) / len;
     const ry = Math.atan2(ux, uz);
-    for (let d = 2.8; d < len - 1.8; d += 5.8) {
-      const dashLen = Math.min(2.35, len - 1.8 - d);
-      if (dashLen < .65) continue;
+    for (let d = 2.4; d < len - 1.6; d += 5.2) {
+      const dashLen = Math.min(2.0, len - 1.6 - d);
+      if (dashLen < .6) continue;
       dashes.push({
-        x: x1 + ux * (d + dashLen / 2),
-        y: .119,
+        x: x1 + ux * (d + dashLen / 2), y: .122,
         z: z1 + uz * (d + dashLen / 2),
-        sx: .13, sy: .018, sz: dashLen, ry
+        sx: .12, sy: .018, sz: dashLen, ry
       });
     }
   }
-  instancedBoxes(dashes, M(0xd8d8d1), false, "none");
+  instancedBoxes(dashes, M(0xe6e2d6), false, "none");
 }
 // Letreros de calle en los cruceros principales
 function streetSign(text, x, z, ry) {
