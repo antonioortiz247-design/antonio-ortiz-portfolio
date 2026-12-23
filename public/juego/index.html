@@ -452,7 +452,7 @@ const roadSurveyAsphalt = ROADWORK_PHASE >= 1 ? instancedBoxes(roadBoxes, mats.r
 
 // Uniones de pavimento para curvas, esquinas, cruces y glorietas.
 function buildRoadJunctionMesh(segments) {
-  const cell=1.0, snapTolerance=.85, grid=new Map(), nodes=[];
+  const cell=1.5, snapTolerance=1.6, grid=new Map(), nodes=[];
   const cellKey=(x,z)=>Math.floor(x/cell)+","+Math.floor(z/cell);
   for(const seg of segments) {
     const dx=seg.x2-seg.x1,dz=seg.z2-seg.z1,len=Math.hypot(dx,dz);
@@ -538,7 +538,7 @@ function addRoadSurfaceLabel(name,x,z,preferredAngle) {
     const score=distance+angleError*12;
     if(score<bestScore){bestScore=score;best={x:px,z:pz,dx,dz,width:seg[4],len:Math.sqrt(len2),t,angleError,distance};}
   }
-  if(!best||best.distance>8||best.angleError>.42)return;
+  if(!best||best.distance>12||best.angleError>.42)return;
   const t=clamp(best.t,.28,.72);
   const px=best.x+best.dx*(t-best.t),pz=best.z+best.dz*(t-best.t);
   let dx=best.dx,bz=best.dz;
