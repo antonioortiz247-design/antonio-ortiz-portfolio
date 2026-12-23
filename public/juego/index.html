@@ -271,12 +271,44 @@ try {
     const width = view.getUint8(offset + 8) / 10;
     streets.push([previousX / 10, previousZ / 10, x2 / 10, z2 / 10, width]);
   }
-  if (streets.length !== 2907) throw new Error("Se esperaban 2,907 tramos de calle y llegaron " + streets.length + ".");
+  if (streets.length !== 2907) throw new Error("Se esperaban 2,907 tramos OSM y llegaron " + streets.length + ".");
+  // Recortar los tramos que cruzan el rectángulo cartográfico jugable.
+  // No se descartan calles interiores por tener un extremo fuera del límite.
+  const clipRoadSegment = ([x1,z1,x2,z2,width]) => {
+    const dx = x2 - x1, dz = z2 - z1;
+    let t0 = 0, t1 = 1;
+    const edges = [
+      [-dx, x1 - ROAD_BOUNDS.minX],
+      [ dx, ROAD_BOUNDS.maxX - x1],
+      [-dz, z1 - ROAD_BOUNDS.minZ],
+      [ dz, ROAD_BOUNDS.maxZ - z1]
+    ];
+    for (const [p,q] of edges) {
+      if (Math.abs(p) < 1e-9) { if (q < 0) return null; continue; }
+      const t = q / p;
+      if (p < 0) t0 = Math.max(t0, t);
+      else t1 = Math.min(t1, t);
+      if (t0 > t1) return null;
+    }
+    const ax = x1 + t0 * dx, az = z1 + t0 * dz;
+    const bx = x1 + t1 * dx, bz = z1 + t1 * dz;
+    if (Math.hypot(bx - ax, bz - az) < .05) return null;
+    return [ax, az, bx, bz, width];
+  };
+  const sourceStreetCount = streets.length;
+  let clippedStreetCount = 0;
+  streets = streets.map(segment => {
+    const clipped = clipRoadSegment(segment);
+    if (!clipped || clipped.some((v,i) => i < 4 && Math.abs(v - segment[i]) > .001)) clippedStreetCount++;
+    return clipped;
+  }).filter(Boolean);
+  if (!streets.length) throw new Error("El recorte cartográfico no dejó calles dentro del área jugable.");
   const outside = streets.filter(([x1,z1,x2,z2]) =>
-    [x1,x2].some(x => x < ROAD_BOUNDS.minX - .2 || x > ROAD_BOUNDS.maxX + .2) ||
-    [z1,z2].some(z => z < ROAD_BOUNDS.minZ - .2 || z > ROAD_BOUNDS.maxZ + .2)
+    [x1,x2].some(x => x < ROAD_BOUNDS.minX - .001 || x > ROAD_BOUNDS.maxX + .001) ||
+    [z1,z2].some(z => z < ROAD_BOUNDS.minZ - .001 || z > ROAD_BOUNDS.maxZ + .001)
   ).length;
-  if (outside) throw new Error("Hay " + outside + " tramos fuera del área cartográfica.");
+  if (outside) throw new Error("El recorte dejó " + outside + " tramos fuera del área cartográfica.");
+  console.info("[Valle Norte] Recorte cartográfico:", sourceStreetCount, "tramos de origen;", clippedStreetCount, "recortados o excluidos;", streets.length, "dentro del área.");
   ROAD_NETWORK = { bounds: ROAD_BOUNDS, streets };
   roadDataLoaded = true;
   console.info("[Valle Norte] Trazado vial completo cargado:", streets.length, "tramos OSM.");
