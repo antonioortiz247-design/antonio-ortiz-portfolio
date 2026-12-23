@@ -334,13 +334,7 @@ for (const seg of STREETS) {
       // Guarnición amarilla exterior y superficie de adoquín rojizo: no dejar el hueco vacío.
       medianCurbs.push({ x: cx, y: .17, z: cz, sx: medianWidth + .34, sy: .30, sz: medianLen, ry, color: 0xd4a13b });
       medianGrass.push({ x: cx, y: .34, z: cz, sx: medianWidth, sy: .12, sz: medianLen - .08, ry });
-      for (const side of [-1, 1]) {
-        edgeLines.push({
-          x: cx + px * side * (medianWidth / 2 + .17), y: .355,
-          z: cz + pz * side * (medianWidth / 2 + .17),
-          sx: .20, sy: .025, sz: medianLen - .08, ry
-        });
-      }
+      // Una sola isla central: no dibujar líneas amarillas sobre su superficie.
       // Palmeras alineadas a lo largo del camellón, con separación amplia.
       const palmSpacing = 15;
       for (let d = start + 7; d < end - 3; d += palmSpacing) {
