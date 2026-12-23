@@ -175,7 +175,7 @@ const clouds = [];
 const M = c => new THREE.MeshLambertMaterial({ color: c });
 const mats = {
   grass: M(0x6d8455), field: M(0x4e7a4c), track: M(0xa9714f),
-  road: M(0x3a4045), walk: M(0xbdb49c), roof: M(0xffffff),
+  road: M(0x30363b), walk: M(0xbdb49c), roof: M(0xffffff),
   glass: new THREE.MeshLambertMaterial({ color: 0x39565e, emissive: 0x000000 }), carGlass: M(0x2e454d), dark: M(0x232a2c), door: M(0xffffff),
   shirt: M(0x397c75), pants: M(0x283746), skin: M(0xb98569),
   marker: M(0x77dfb6), trunk: M(0x70513b), crown: M(0x416348)
@@ -661,18 +661,27 @@ instancedBoxes(treePos.map(([x, z]) => ({ x, y: .9, z, sx: .3, sy: 1.8, sz: .3 }
 }
 
 // ---------- Detalle urbano ----------
-// Marcas viales: línea central punteada en avenidas y pasos peatonales
+// Marcas viales de la primera etapa: línea central discontinua sólo en vialidades anchas.
 {
   const dashes = [];
   for (const [x1, z1, x2, z2, w] of STREETS) {
-    if (w < 7) continue;
-    const len = Math.hypot(x2 - x1, z2 - z1), ux = (x2 - x1) / len, uz = (z2 - z1) / len;
+    if (w < 7.5) continue;
+    const len = Math.hypot(x2 - x1, z2 - z1);
+    if (len < 5) continue;
+    const ux = (x2 - x1) / len, uz = (z2 - z1) / len;
     const ry = Math.atan2(ux, uz);
-    const offsets = w >= 9 ? [-w / 4 - .6, w / 4 + .6] : [0];
-    for (const off of offsets) for (let d = 3; d < len - 2; d += 4.2)
-      dashes.push({ x: x1 + ux * d + uz * off, y: .045, z: z1 + uz * d - ux * off, sx: .22, sy: .02, sz: 2, ry });
+    for (let d = 2.8; d < len - 1.8; d += 5.8) {
+      const dashLen = Math.min(2.35, len - 1.8 - d);
+      if (dashLen < .65) continue;
+      dashes.push({
+        x: x1 + ux * (d + dashLen / 2),
+        y: .119,
+        z: z1 + uz * (d + dashLen / 2),
+        sx: .13, sy: .018, sz: dashLen, ry
+      });
+    }
   }
-  instancedBoxes(dashes, M(0xe8d98a), false, "none");
+  instancedBoxes(dashes, M(0xd8d8d1), false, "none");
 }
 // Letreros de calle en los cruceros principales
 function streetSign(text, x, z, ry) {
