@@ -378,7 +378,7 @@ for(const avenue of MEDIAN_AVENUES) {
     used.add(pair.ia);used.add(pair.ib);
     pairedStreetIds.add(pair.ia);pairedStreetIds.add(pair.ib);
     const axis=midpointAxis(pair);
-    avenueAxes.push(axis);dividedAxes.push({...axis,avenueName:avenue.name});
+    avenueAxes.push(axis);dividedAxes.push(axis);
   }
   const chains=buildMedianTrafficChains(avenueAxes,40);
   for(const points of chains){
