@@ -261,7 +261,7 @@ try {
   const packed = new Uint8Array(await new Response(decompressed).arrayBuffer());
   if (packed.length % 9 !== 0) throw new Error("La geometría vial no cumple el formato esperado.");
   const view = new DataView(packed.buffer, packed.byteOffset, packed.byteLength);
-  const streets = [];
+  let streets = [];
   let previousX = 0, previousZ = 0;
   for (let offset = 0; offset < packed.length; offset += 9) {
     previousX = view.getInt16(offset, true);
