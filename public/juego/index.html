@@ -324,27 +324,30 @@ for (const seg of STREETS) {
         curbBoxes.push({ x: curbX, y: .145, z: curbZ, sx: .18, sy: .22, sz: segLen, ry, color: 0xd8d4c8 });
     }
   }
-  if (w >= 9 && len > 20) { // camellón sólo en avenidas anchas y fuera de cruces
-    let lastTree = -99;
-    for (let d = 6; d < len - 6; d += 5) {
-      const segLen = Math.min(5, len - 6 - d);
-      if (segLen < 2) continue;
-      const cx = x1 + ux * (d + segLen / 2), cz = z1 + uz * (d + segLen / 2);
-      const ex = x1 + ux * (d + segLen), ez = z1 + uz * (d + segLen);
-      if (!clearOfRoads(cx, cz, seg) || !clearOfRoads(ex, ez, seg)) continue;
-      medianCurbs.push({ x: cx, y: .09, z: cz, sx: 2.55, sy: .2, sz: segLen, ry, color: 0x9aa0a0 });
-      medianGrass.push({ x: cx, y: .21, z: cz, sx: 2.22, sy: .16, sz: segLen - .15, ry });
-      // Bordes amarillos interiores: separan la única calzada de cada sentido del camellón.
+  if (w >= 9 && len > 20) { // camellón continuo, elevado y pavimentado como en CTM y Real
+    const medianWidth = 3.0;
+    const start = 2.4, end = len - 2.4;
+    const medianLen = end - start;
+    if (medianLen > 8) {
+      const mid = (start + end) / 2;
+      const cx = x1 + ux * mid, cz = z1 + uz * mid;
+      // Guarnición amarilla exterior y superficie de adoquín rojizo: no dejar el hueco vacío.
+      medianCurbs.push({ x: cx, y: .17, z: cz, sx: medianWidth + .34, sy: .30, sz: medianLen, ry, color: 0xd4a13b });
+      medianGrass.push({ x: cx, y: .34, z: cz, sx: medianWidth, sy: .12, sz: medianLen - .08, ry });
       for (const side of [-1, 1]) {
         edgeLines.push({
-          x: cx + px * side * 1.0, y: .122, z: cz + pz * side * 1.0,
-          sx: .12, sy: .018, sz: segLen - .05, ry
+          x: cx + px * side * (medianWidth / 2 + .17), y: .355,
+          z: cz + pz * side * (medianWidth / 2 + .17),
+          sx: .20, sy: .025, sz: medianLen - .08, ry
         });
       }
-      if (d - lastTree >= 16) { medianTreePos.push([cx, cz]); lastTree = d; }
+      // Palmeras alineadas a lo largo del camellón, con separación amplia.
+      const palmSpacing = 15;
+      for (let d = start + 7; d < end - 3; d += palmSpacing) {
+        medianTreePos.push([x1 + ux * d, z1 + uz * d]);
+      }
     }
-  }
-}
+  }}
 // No se colocan losetas cuadradas en los cruces: las intersecciones quedan libres y el asfalto continuo.
 // Fase 1: primero se dibuja únicamente la calzada. Banquetas, guarniciones y camellones se activarán después de validar las calles.
 const ROADWORK_PHASE = 1;
@@ -366,11 +369,11 @@ for (const park of PARKS) {
 if (ROADWORK_PHASE >= 1) instancedBoxes(roadBoxes, mats.road, false, "receive");
 // Camellones centrales de avenidas anchas: se activan ahora, sin activar banquetas.
 instancedBoxes(medianCurbs, M(0x9a9e9b), false, "receive");
-instancedBoxes(medianGrass, M(0x66834e), false, "receive");
+instancedBoxes(medianGrass, M(0xb87558), false, "receive");
 // Palmeras low-poly espaciadas dentro de los camellones, nunca sobre la calzada.
 for (const [x, z] of medianTreePos) {
   const palm = new THREE.Group();
-  palm.position.set(x, .29, z);
+  palm.position.set(x, .40, z);
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.10, .19, 4.0, 6), M(0x8b6845));
   trunk.position.y = 2; trunk.rotation.z = -.07; palm.add(trunk);
   const crownY = 4.0;
