@@ -236,7 +236,9 @@ const encodedRoadParts = await Promise.all(
 );
 const ROAD_NETWORK = await (async () => {
   const encoded = encodedRoadParts.join("");
-  const bytes = Uint8Array.from(atob(encoded.trim()), c => c.charCodeAt(0));
+  const normalized = encoded.replace(/\\s/g, "").replace(/=+$/, "");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  const bytes = Uint8Array.from(atob(padded), c => c.charCodeAt(0));
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
   return JSON.parse(await new Response(stream).text());
 })();
