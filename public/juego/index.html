@@ -244,13 +244,8 @@ function rand() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294
 // Red vial OSM del CP 54987: geometría simplificada y proyectada desde export.geojson.
 // Origen: Parque Gladiolas; 1 unidad jugable ≈ 2.9 m.
 const ROAD_BOUNDS = { minX: -365, maxX: 1140, minZ: -490, maxZ: 530 };
-const FALLBACK_STREETS = [
-  [-160,30,145,30,9],[-160,30,-160,205,6],[-160,205,-10,205,6],
-  [-10,30,-10,-170,7],[-10,-170,220,-170,7],[220,-170,220,205,6],
-  [220,205,470,205,8],[145,30,145,205,6]
-];
 let roadDataLoaded = false;
-let ROAD_NETWORK = { bounds: ROAD_BOUNDS, streets: FALLBACK_STREETS };
+let ROAD_NETWORK;
 try {
   const encodedRoadParts = await Promise.all(
     ["./roads-54987-prefix.txt", "./roads-54987.txt", "./roads-54987-last.txt"].map(async path => {
@@ -260,11 +255,11 @@ try {
     })
   );
   const encoded = encodedRoadParts.join("");
-  if (!encoded || encoded.length % 4 !== 0) throw new Error("La red vial está incompleta.");
+  if (!encoded || encoded.length % 4 !== 0) throw new Error("Los fragmentos de la red vial están incompletos.");
   const compressedBytes = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
   const decompressed = new Blob([compressedBytes]).stream().pipeThrough(new DecompressionStream("gzip"));
   const packed = new Uint8Array(await new Response(decompressed).arrayBuffer());
-  if (packed.length % 9 !== 0) throw new Error("La geometría vial está dañada.");
+  if (packed.length % 9 !== 0) throw new Error("La geometría vial no cumple el formato esperado.");
   const view = new DataView(packed.buffer, packed.byteOffset, packed.byteLength);
   const streets = [];
   let previousX = 0, previousZ = 0;
@@ -276,12 +271,18 @@ try {
     const width = view.getUint8(offset + 8) / 10;
     streets.push([previousX / 10, previousZ / 10, x2 / 10, z2 / 10, width]);
   }
-  if (streets.length < 1000) throw new Error("La red vial llegó incompleta.");
+  if (streets.length !== 2907) throw new Error("Se esperaban 2,907 tramos de calle y llegaron " + streets.length + ".");
+  const outside = streets.filter(([x1,z1,x2,z2]) =>
+    [x1,x2].some(x => x < ROAD_BOUNDS.minX - .2 || x > ROAD_BOUNDS.maxX + .2) ||
+    [z1,z2].some(z => z < ROAD_BOUNDS.minZ - .2 || z > ROAD_BOUNDS.maxZ + .2)
+  ).length;
+  if (outside) throw new Error("Hay " + outside + " tramos fuera del área cartográfica.");
   ROAD_NETWORK = { bounds: ROAD_BOUNDS, streets };
   roadDataLoaded = true;
-  console.info("[Valle Norte] Red vial OSM cargada:", streets.length, "segmentos.");
+  console.info("[Valle Norte] Trazado vial completo cargado:", streets.length, "tramos OSM.");
 } catch (error) {
-  console.error("[Valle Norte] Se usará una red vial de respaldo:", error);
+  showStartupError(new Error("No se pudo cargar el trazado vial completo: " + (error?.message || error)));
+  throw error;
 }
 const BOUNDS = ROAD_NETWORK.bounds;
 // [x1, z1, x2, z2, ancho]
